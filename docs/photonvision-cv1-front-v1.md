@@ -3,6 +3,7 @@
 ## Verified Coprocessor State
 
 - Coprocessor: `10.99.99.101`
+- Hostname: `LunarExploration-CV1`
 - PhotonVision version: `v2026.3.4`
 - PhotonVision camera unique id: `418ecef6-1856-4df5-8608-96bf8d2aab6b`
 - PhotonVision camera nickname: `cv1-front`
@@ -11,6 +12,18 @@
 - Calibrated resolution present: `640x480`
 - AprilTag field layout: WPILib `2026-rebuilt-andymark`
 - Field dimensions verified through PhotonVision websocket: `16.518m x 8.043m`
+
+## CV2 Coprocessor State
+
+- Coprocessor: `10.99.99.102`
+- Hostname: `LunarExploration-CV2`
+- PhotonVision version: `v2026.3.4`
+- Static IP verified through PhotonVision network config: `10.99.99.102`
+- Web UI: `http://10.99.99.102:5800/`
+- AprilTag field layout: WPILib `2026-rebuilt-andymark`
+- Field dimensions verified through PhotonVision websocket after upload: `16.518m x 8.043m`
+- Configured cameras on CV2: `0`
+- Robot code reserves `cv2-front-down` and `cv2-rear-down`, but both remain `enabled=false`.
 
 ## Pipeline 0
 
@@ -34,6 +47,13 @@
 ## Driver Dashboard Signals
 
 - Processed stream URL is published from `VisionConstants.CV1_FRONT_STREAM_URL`.
+- CV1 PhotonVision URL is published from `VisionConstants.CV1_WEB_URL`.
+- CV2 PhotonVision URL is published from `VisionConstants.CV2_WEB_URL`.
+- Elastic shows NT4 connection state for both coprocessors:
+  - `Elastic/Vision/CV1/NT4Connected`
+  - `Elastic/Vision/CV2/NT4Connected`
+  - `Elastic/Vision/AllCoprocessorsNT4Connected`
+- Diagnostics also publishes each coprocessor's observed NT4 remote id and remote IP.
 - SmartDashboard keys use the `Vision/cv1-front/...` prefix.
 - Useful bring-up keys:
   - `Vision/cv1-front/Connected`
