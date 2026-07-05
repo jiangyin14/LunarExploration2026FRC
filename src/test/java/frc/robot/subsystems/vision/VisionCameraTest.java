@@ -22,6 +22,13 @@ class VisionCameraTest {
   }
 
   @Test
+  void defaultFieldLayoutMatchesPhotonVision2026Layout() {
+    assertEquals(16.518, fieldLayout.getFieldLength(), 0.001);
+    assertEquals(8.043, fieldLayout.getFieldWidth(), 0.001);
+    assertEquals(32, fieldLayout.getTags().size());
+  }
+
+  @Test
   void cameraConfigsDefaultToCv1FrontShadowValidation() {
     CameraConfig[] configs = VisionConstants.CAMERA_CONFIGS;
 
