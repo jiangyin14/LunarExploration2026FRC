@@ -29,7 +29,7 @@ public class RobotContainer {
       new SwervePidTuningService(
           TunerConstants.createInitialPidGains(), drivetrain::getPidTuningTelemetry);
   private final VisionSubsystem vision =
-      OperatorConstants.USE_VISION_POSE_FUSION
+      OperatorConstants.USE_VISION_SUBSYSTEM
           ? new VisionSubsystem(drivetrain::getRobotSpeeds, drivetrain::getPose)
           : null;
 
@@ -104,11 +104,12 @@ public class RobotContainer {
   }
 
   public void updateVisionFusion() {
-    if (!OperatorConstants.USE_VISION_POSE_FUSION || vision == null) {
+    if (vision == null) {
       return;
     }
 
     vision.getAcceptedMeasurements().stream()
+        .filter(RobotContainer::shouldFuseVisionMeasurement)
         .sorted(Comparator.comparingDouble(VisionMeasurement::timestampSeconds))
         .forEach(
             measurement ->
@@ -142,5 +143,9 @@ public class RobotContainer {
   private static double scaledAxis(double value, double scale) {
     double deadbanded = MathUtil.applyDeadband(value, OperatorConstants.JOYSTICK_DEADBAND);
     return deadbanded * deadbanded * Math.copySign(scale, deadbanded);
+  }
+
+  static boolean shouldFuseVisionMeasurement(VisionMeasurement measurement) {
+    return OperatorConstants.USE_VISION_POSE_FUSION && measurement.fusionEnabled();
   }
 }
