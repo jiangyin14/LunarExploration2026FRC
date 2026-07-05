@@ -18,6 +18,7 @@ import org.photonvision.PhotonPoseEstimator;
 import org.photonvision.PhotonPoseEstimator.PoseStrategy;
 import org.photonvision.simulation.PhotonCameraSim;
 import org.photonvision.simulation.SimCameraProperties;
+import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
 
 final class VisionCamera {
@@ -27,12 +28,15 @@ final class VisionCamera {
   private final AprilTagFieldLayout fieldLayout;
   private final List<VisionMeasurement> acceptedMeasurements = new ArrayList<>();
   private final List<Pose3d> rejectedPoses = new ArrayList<>();
+  private VisionCameraTelemetry telemetry;
+  private double previousResultTimestampSeconds = -1.0;
 
   VisionCamera(CameraConfig config, AprilTagFieldLayout fieldLayout) {
     this.config = config;
     this.fieldLayout = fieldLayout;
     this.camera = new PhotonCamera(config.name());
     this.poseEstimator = new PhotonPoseEstimator(fieldLayout, config.robotToCamera());
+    this.telemetry = VisionCameraTelemetry.empty(config);
   }
 
   CameraConfig config() {
@@ -43,34 +47,43 @@ final class VisionCamera {
     return camera.isConnected();
   }
 
+  VisionCameraTelemetry telemetry() {
+    return telemetry;
+  }
+
   List<VisionMeasurement> update(ChassisSpeeds robotSpeeds) {
     acceptedMeasurements.clear();
     rejectedPoses.clear();
 
     if (!config.enabled()) {
+      telemetry = telemetry.withConnection(false).withCounts(0, 0);
       return List.of();
     }
 
     double nowSeconds = Timer.getFPGATimestamp();
+    VisionCameraTelemetry latestTelemetry = telemetry.withConnection(camera.isConnected());
     for (var result : camera.getAllUnreadResults()) {
       Optional<EstimatedRobotPose> estimatedPose =
           poseEstimator
               .estimateCoprocMultiTagPose(result)
               .or(() -> poseEstimator.estimateLowestAmbiguityPose(result));
-      estimatedPose
-          .map(
-              estimate ->
-                  processEstimate(estimate, isMultiTagEstimate(estimate), robotSpeeds, nowSeconds))
-          .ifPresent(
-              processed -> {
-                if (processed.accepted().isPresent()) {
-                  acceptedMeasurements.add(processed.accepted().get());
-                } else {
-                  rejectedPoses.add(processed.pose());
-                }
-              });
+      if (estimatedPose.isEmpty()) {
+        latestTelemetry = telemetryWithoutPose(result, latestTelemetry.connected());
+        continue;
+      }
+
+      ProcessedEstimate processed =
+          processEstimate(
+              estimatedPose.get(), isMultiTagEstimate(estimatedPose.get()), robotSpeeds, nowSeconds, result);
+      latestTelemetry = processed.telemetry();
+      if (processed.accepted().isPresent()) {
+        acceptedMeasurements.add(processed.accepted().get());
+      } else {
+        rejectedPoses.add(processed.pose());
+      }
     }
 
+    telemetry = latestTelemetry.withCounts(acceptedMeasurements.size(), rejectedPoses.size());
     return List.copyOf(acceptedMeasurements);
   }
 
@@ -97,7 +110,8 @@ final class VisionCamera {
       EstimatedRobotPose estimate,
       boolean multiTag,
       ChassisSpeeds robotSpeeds,
-      double nowSeconds) {
+      double nowSeconds,
+      PhotonPipelineResult result) {
     Pose3d robotPose = estimate.estimatedPose;
     int tagCount = estimate.targetsUsed.size();
     double ambiguity = getAmbiguity(estimate.targetsUsed, multiTag);
@@ -110,12 +124,14 @@ final class VisionCamera {
             && hasUsableTagDistance(tagCount, averageDistance)
             && hasUsableAmbiguity(tagCount, ambiguity);
 
-    if (!valid) {
-      return new ProcessedEstimate(robotPose, Optional.empty());
-    }
-
     Matrix<N3, N1> stdDevs =
         calculateStdDevs(tagCount, averageDistance, multiTag, robotSpeeds, config.stdDevScale());
+    VisionCameraTelemetry estimateTelemetry =
+        telemetryWithPose(result, robotPose, valid, tagCount, averageDistance, ambiguity, multiTag);
+
+    if (!valid) {
+      return new ProcessedEstimate(robotPose, Optional.empty(), estimateTelemetry);
+    }
 
     return new ProcessedEstimate(
         robotPose,
@@ -129,7 +145,72 @@ final class VisionCamera {
                 averageDistance,
                 ambiguity,
                 multiTag,
-                config.shouldFuse())));
+                config.shouldFuse())),
+        estimateTelemetry);
+  }
+
+  private VisionCameraTelemetry telemetryWithoutPose(PhotonPipelineResult result, boolean connected) {
+    List<PhotonTrackedTarget> targets = result.getTargets();
+    return new VisionCameraTelemetry(
+        config.name(),
+        config.role(),
+        config.enabled(),
+        config.fusionEnabled(),
+        connected,
+        result.hasTargets(),
+        false,
+        false,
+        targets.size(),
+        Double.NaN,
+        getAmbiguity(targets, false),
+        result.getTimestampSeconds(),
+        result.metadata.getLatencyMillis(),
+        calculateResultFps(result),
+        result.metadata.getSequenceID(),
+        false,
+        acceptedMeasurements.size(),
+        rejectedPoses.size(),
+        Pose3d.kZero);
+  }
+
+  private VisionCameraTelemetry telemetryWithPose(
+      PhotonPipelineResult result,
+      Pose3d robotPose,
+      boolean accepted,
+      int tagCount,
+      double averageDistance,
+      double ambiguity,
+      boolean multiTag) {
+    return new VisionCameraTelemetry(
+        config.name(),
+        config.role(),
+        config.enabled(),
+        config.fusionEnabled(),
+        camera.isConnected(),
+        result.hasTargets(),
+        true,
+        accepted,
+        tagCount,
+        averageDistance,
+        ambiguity,
+        result.getTimestampSeconds(),
+        result.metadata.getLatencyMillis(),
+        calculateResultFps(result),
+        result.metadata.getSequenceID(),
+        multiTag,
+        acceptedMeasurements.size(),
+        rejectedPoses.size(),
+        robotPose);
+  }
+
+  private double calculateResultFps(PhotonPipelineResult result) {
+    double timestampSeconds = result.getTimestampSeconds();
+    double fps = telemetry.fps();
+    if (previousResultTimestampSeconds >= 0.0 && timestampSeconds > previousResultTimestampSeconds) {
+      fps = 1.0 / (timestampSeconds - previousResultTimestampSeconds);
+    }
+    previousResultTimestampSeconds = timestampSeconds;
+    return fps;
   }
 
   private double getAverageTagDistance(Pose3d robotPose, List<PhotonTrackedTarget> targets) {
@@ -222,8 +303,10 @@ final class VisionCamera {
                 VisionConstants.MAX_THETA_STD_DEV)
             : VisionConstants.SINGLE_TAG_THETA_STD_DEV;
 
-    return VecBuilder.fill(xyStdDev * stdDevScale, xyStdDev * stdDevScale, thetaStdDev * stdDevScale);
+    return VecBuilder.fill(
+        xyStdDev * stdDevScale, xyStdDev * stdDevScale, thetaStdDev * stdDevScale);
   }
 
-  private record ProcessedEstimate(Pose3d pose, Optional<VisionMeasurement> accepted) {}
+  private record ProcessedEstimate(
+      Pose3d pose, Optional<VisionMeasurement> accepted, VisionCameraTelemetry telemetry) {}
 }
