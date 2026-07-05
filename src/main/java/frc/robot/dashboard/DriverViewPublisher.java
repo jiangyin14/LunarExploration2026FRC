@@ -5,12 +5,13 @@ import edu.wpi.first.cscore.HttpCamera;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StringArrayPublisher;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.robot.subsystems.vision.VisionConstants;
 
 public final class DriverViewPublisher {
   public static final String CV1_NAME = "PhotonVision-CV1 Driver View";
   public static final String CV1_ELASTIC_NAME = "PhotonVision-CV1-Elastic";
   public static final String CV1_ELASTIC_TOPIC = "/CameraPublisher/" + CV1_ELASTIC_NAME;
-  public static final String CV1_STREAM_URL = "http://10.99.99.101:1182/stream.mjpg";
+  public static final String CV1_STREAM_URL = VisionConstants.CV1_FRONT_STREAM_URL;
   private static StringArrayPublisher cv1DriverViewStreams;
   private static StringArrayPublisher cv1ElasticStreams;
   private static boolean initialized;

@@ -71,8 +71,7 @@ public class VisionSubsystem extends SubsystemBase {
     for (VisionCamera camera : cameras) {
       acceptedMeasurements.addAll(camera.update(speeds));
       rejectedPoses.addAll(camera.getRejectedPoses());
-      SmartDashboard.putBoolean(
-          "Vision/" + camera.config().name() + "/Connected", camera.isConnected());
+      publishCameraTelemetry(camera.config(), camera.telemetry());
     }
 
     acceptedMeasurements.sort(VisionMeasurement.TIMESTAMP_SORTER);
@@ -109,6 +108,39 @@ public class VisionSubsystem extends SubsystemBase {
     SmartDashboard.putNumber("Vision/AcceptedCount", acceptedMeasurements.size());
     SmartDashboard.putNumber("Vision/RejectedCount", rejectedPoses.size());
     SmartDashboard.putString("Vision/FieldLayout", VisionConstants.DEFAULT_FIELD_LAYOUT.name());
+  }
+
+  private static void publishCameraTelemetry(
+      CameraConfig config, VisionCameraTelemetry telemetry) {
+    String prefix = "Vision/" + telemetry.name();
+    Pose3d candidatePose = telemetry.candidatePose();
+    boolean hasPose = telemetry.hasPose();
+
+    SmartDashboard.putString(prefix + "/Role", telemetry.role().name());
+    SmartDashboard.putBoolean(prefix + "/Enabled", telemetry.enabled());
+    SmartDashboard.putBoolean(prefix + "/Connected", telemetry.connected());
+    SmartDashboard.putBoolean(prefix + "/FusionEnabled", telemetry.fusionEnabled());
+    SmartDashboard.putBoolean(prefix + "/ShouldFuse", config.shouldFuse());
+    SmartDashboard.putString(prefix + "/DriverStreamUrl", config.driverStreamUrl());
+    SmartDashboard.putBoolean(prefix + "/HasTargets", telemetry.hasTargets());
+    SmartDashboard.putBoolean(prefix + "/HasPose", hasPose);
+    SmartDashboard.putBoolean(prefix + "/LastEstimateAccepted", telemetry.lastEstimateAccepted());
+    SmartDashboard.putString(prefix + "/PoseSource", telemetry.source());
+    SmartDashboard.putNumber(prefix + "/TagCount", telemetry.tagCount());
+    SmartDashboard.putNumber(prefix + "/AvgDistanceMeters", telemetry.avgDistanceMeters());
+    SmartDashboard.putNumber(prefix + "/Ambiguity", telemetry.ambiguity());
+    SmartDashboard.putNumber(prefix + "/LatencyMs", telemetry.latencyMillis());
+    SmartDashboard.putNumber(prefix + "/FPS", telemetry.fps());
+    SmartDashboard.putNumber(prefix + "/SequenceId", telemetry.sequenceId());
+    SmartDashboard.putNumber(prefix + "/TimestampSeconds", telemetry.timestampSeconds());
+    SmartDashboard.putNumber(prefix + "/AcceptedCount", telemetry.acceptedCount());
+    SmartDashboard.putNumber(prefix + "/RejectedCount", telemetry.rejectedCount());
+    SmartDashboard.putNumber(prefix + "/CandidatePose/XMeters", hasPose ? candidatePose.getX() : Double.NaN);
+    SmartDashboard.putNumber(prefix + "/CandidatePose/YMeters", hasPose ? candidatePose.getY() : Double.NaN);
+    SmartDashboard.putNumber(prefix + "/CandidatePose/ZMeters", hasPose ? candidatePose.getZ() : Double.NaN);
+    SmartDashboard.putNumber(
+        prefix + "/CandidatePose/YawDeg",
+        hasPose ? candidatePose.toPose2d().getRotation().getDegrees() : Double.NaN);
   }
 
   private static double measurementNoiseScore(VisionMeasurement measurement) {
