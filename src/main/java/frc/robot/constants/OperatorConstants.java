@@ -15,6 +15,11 @@ public final class OperatorConstants {
   public static final double TRANSLATION_DIRECTION_MIN_SPEED_METERS_PER_SECOND = 0.05;
   public static final double TEST_DRIVE_MAX_SPEED_METERS_PER_SECOND = 0.35;
   public static final double TEST_DRIVE_MAX_ANGULAR_RATE_RADIANS_PER_SECOND = 0.50;
+  public static final double TEST_GYRO_SPIN_RATE_RADIANS_PER_SECOND = Math.toRadians(18.0);
+  public static final double TEST_GYRO_SPIN_HEADING_KP = 4.0;
+  public static final double TEST_GYRO_SPIN_HEADING_KD = 0.12;
+  public static final double TEST_GYRO_SPIN_MAX_CORRECTION_RADIANS_PER_SECOND =
+      Math.toRadians(12.0);
   public static final double SINGLE_MOTOR_TEST_DEFAULT_VOLTS = 0.25;
   public static final double SINGLE_MOTOR_TEST_MAX_ABS_VOLTS = 0.75;
   
