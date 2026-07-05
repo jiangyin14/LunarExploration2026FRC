@@ -1,8 +1,8 @@
 package frc.robot.subsystems.vision;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
@@ -57,6 +57,22 @@ class VisionCameraTest {
       assertFalse(configs[i].fusionEnabled());
       assertFalse(configs[i].shouldFuse());
     }
+  }
+
+  @Test
+  void coprocessorConfigsTrackPhotonVisionHosts() {
+    VisionCoprocessorConfig[] configs = VisionConstants.COPROCESSOR_CONFIGS;
+
+    assertEquals(2, configs.length);
+    assertEquals(VisionConstants.CV1_LABEL, configs[0].label());
+    assertEquals("LunarExploration-CV1", configs[0].hostname());
+    assertEquals("10.99.99.101", configs[0].ipAddress());
+    assertEquals("http://10.99.99.101:5800/", configs[0].webUrl());
+
+    assertEquals(VisionConstants.CV2_LABEL, configs[1].label());
+    assertEquals("LunarExploration-CV2", configs[1].hostname());
+    assertEquals("10.99.99.102", configs[1].ipAddress());
+    assertEquals("http://10.99.99.102:5800/", configs[1].webUrl());
   }
 
   @Test

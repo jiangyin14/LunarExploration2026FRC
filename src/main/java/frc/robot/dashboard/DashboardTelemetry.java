@@ -2,18 +2,24 @@ package frc.robot.dashboard;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.networktables.ConnectionInfo;
+import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.robot.subsystems.vision.VisionConstants;
+import frc.robot.subsystems.vision.VisionCoprocessorConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 public final class DashboardTelemetry {
   private static final String PID_TUNER_URL = "http://10.99.99.2:5800/";
   private static final int TEAM_NUMBER = 9999;
   private static final int DRIVER_CONTROLLER_PORT = 2;
+  private static final String ELASTIC_VISION_PREFIX = "Elastic/Vision/";
 
   private final Field2d field = new Field2d();
 
@@ -22,9 +28,12 @@ public final class DashboardTelemetry {
     SmartDashboard.putNumber("Elastic/Robot/Team", TEAM_NUMBER);
     SmartDashboard.putString("Elastic/Links/PidTuner", PID_TUNER_URL);
     SmartDashboard.putString("Elastic/Links/CV1DriverView", DriverViewPublisher.CV1_STREAM_URL);
+    SmartDashboard.putString("Elastic/Links/CV1PhotonVision", VisionConstants.CV1_WEB_URL);
+    SmartDashboard.putString("Elastic/Links/CV2PhotonVision", VisionConstants.CV2_WEB_URL);
     SmartDashboard.putBoolean("Elastic/Vision/CV1DriverViewReady", true);
     SmartDashboard.putBoolean("Elastic/Robot/RobotCode", true);
     SmartDashboard.putString("Elastic/USB/DriverPort", "USB 2");
+    publishVisionCoprocessorStaticMetadata();
   }
 
   public void update(Pose2d pose, ChassisSpeeds speeds, boolean rightTriggerEnabled) {
@@ -61,6 +70,7 @@ public final class DashboardTelemetry {
     SmartDashboard.putNumber("Elastic/Pose/HeadingDeg", pose.getRotation().getDegrees());
 
     publishJoystickSummary(joystickReady);
+    publishVisionCoprocessorNtStatus(NetworkTableInstance.getDefault().getConnections());
     publishAlerts(dsAttached, joystickReady, rightTriggerEnabled, batteryVoltage);
   }
 
@@ -99,6 +109,72 @@ public final class DashboardTelemetry {
     return port + ": " + name;
   }
 
+  private static void publishVisionCoprocessorStaticMetadata() {
+    for (VisionCoprocessorConfig config : VisionConstants.COPROCESSOR_CONFIGS) {
+      String prefix = coprocessorDashboardPrefix(config);
+      SmartDashboard.putString(prefix + "/Hostname", config.hostname());
+      SmartDashboard.putString(prefix + "/IpAddress", config.ipAddress());
+      SmartDashboard.putString(prefix + "/WebUrl", config.webUrl());
+      SmartDashboard.putBoolean(prefix + "/NT4Connected", false);
+      SmartDashboard.putString(prefix + "/NT4RemoteId", "");
+      SmartDashboard.putString(prefix + "/NT4RemoteIp", "");
+      SmartDashboard.putNumber(prefix + "/NT4RemotePort", -1);
+      SmartDashboard.putString(prefix + "/NT4Protocol", "");
+    }
+    SmartDashboard.putBoolean(ELASTIC_VISION_PREFIX + "AllCoprocessorsNT4Connected", false);
+  }
+
+  private static void publishVisionCoprocessorNtStatus(ConnectionInfo[] connections) {
+    boolean allConnected = true;
+
+    for (VisionCoprocessorConfig config : VisionConstants.COPROCESSOR_CONFIGS) {
+      Optional<ConnectionInfo> connection = findCoprocessorConnection(config, connections);
+      boolean connected = connection.isPresent();
+      allConnected &= connected;
+
+      String prefix = coprocessorDashboardPrefix(config);
+      SmartDashboard.putBoolean(prefix + "/NT4Connected", connected);
+      SmartDashboard.putString(prefix + "/NT4RemoteId", connection.map(info -> info.remote_id).orElse(""));
+      SmartDashboard.putString(prefix + "/NT4RemoteIp", connection.map(info -> info.remote_ip).orElse(""));
+      SmartDashboard.putNumber(
+          prefix + "/NT4RemotePort", connection.map(info -> info.remote_port).orElse(-1));
+      SmartDashboard.putString(
+          prefix + "/NT4Protocol",
+          connection.map(info -> Integer.toString(info.protocol_version)).orElse(""));
+    }
+
+    SmartDashboard.putBoolean(ELASTIC_VISION_PREFIX + "AllCoprocessorsNT4Connected", allConnected);
+  }
+
+  static Optional<ConnectionInfo> findCoprocessorConnection(
+      VisionCoprocessorConfig config, ConnectionInfo[] connections) {
+    for (ConnectionInfo connection : connections) {
+      if (isCoprocessorConnection(config, connection)) {
+        return Optional.of(connection);
+      }
+    }
+    return Optional.empty();
+  }
+
+  static boolean isCoprocessorConnection(
+      VisionCoprocessorConfig config, ConnectionInfo connection) {
+    String remoteIp = normalize(connection.remote_ip);
+    String remoteId = normalize(connection.remote_id).toLowerCase(Locale.US);
+    String hostname = config.hostname().toLowerCase(Locale.US);
+
+    return remoteIp.equals(config.ipAddress())
+        || remoteIp.endsWith(":" + config.ipAddress())
+        || remoteId.contains(hostname);
+  }
+
+  private static String coprocessorDashboardPrefix(VisionCoprocessorConfig config) {
+    return ELASTIC_VISION_PREFIX + config.label();
+  }
+
+  private static String normalize(String value) {
+    return value == null ? "" : value.trim();
+  }
+
   private static void publishAlerts(
       boolean dsAttached, boolean joystickReady, boolean rightTriggerEnabled, double batteryVoltage) {
     List<String> errors = new ArrayList<>();
@@ -121,6 +197,8 @@ public final class DashboardTelemetry {
       infos.add("FMS not attached");
     }
     infos.add("CV1 Driver View: " + DriverViewPublisher.CV1_STREAM_URL);
+    infos.add("CV1 PhotonVision: " + VisionConstants.CV1_WEB_URL);
+    infos.add("CV2 PhotonVision: " + VisionConstants.CV2_WEB_URL);
     infos.add("PID tuner: " + PID_TUNER_URL);
 
     SmartDashboard.putStringArray("Elastic/Alerts/errors", errors.toArray(String[]::new));

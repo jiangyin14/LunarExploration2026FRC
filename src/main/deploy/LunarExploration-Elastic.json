@@ -245,6 +245,80 @@
               "period": 0.2,
               "show_submit_button": false
             }
+          },
+          {
+            "title": "CV1 NT4",
+            "x": 0.0,
+            "y": 720.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV1/NT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "CV2 NT4",
+            "x": 160.0,
+            "y": 720.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV2/NT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "CV1 PV URL",
+            "x": 320.0,
+            "y": 720.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/CV1PhotonVision",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "CV2 PV URL",
+            "x": 720.0,
+            "y": 720.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/CV2PhotonVision",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "All PV NT4",
+            "x": 1120.0,
+            "y": 720.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/AllCoprocessorsNT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
           }
         ]
       }
@@ -519,6 +593,80 @@
               "period": 0.2,
               "show_submit_button": false
             }
+          },
+          {
+            "title": "CV1 NT4",
+            "x": 0.0,
+            "y": 720.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV1/NT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "CV2 NT4",
+            "x": 160.0,
+            "y": 720.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV2/NT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "CV1 PV URL",
+            "x": 320.0,
+            "y": 720.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/CV1PhotonVision",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "CV2 PV URL",
+            "x": 800.0,
+            "y": 720.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/CV2PhotonVision",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "All PV NT4",
+            "x": 1280.0,
+            "y": 720.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/AllCoprocessorsNT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
           }
         ]
       }
@@ -773,6 +921,106 @@
             "type": "Text Display",
             "properties": {
               "topic": "/SmartDashboard/Elastic/USB/DriverController",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "CV1 NT4",
+            "x": 0.0,
+            "y": 800.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV1/NT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "CV2 NT4",
+            "x": 160.0,
+            "y": 800.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV2/NT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "All PV NT4",
+            "x": 320.0,
+            "y": 800.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/AllCoprocessorsNT4Connected",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "CV1 NT4 Remote",
+            "x": 480.0,
+            "y": 800.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV1/NT4RemoteId",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "CV2 NT4 Remote",
+            "x": 960.0,
+            "y": 800.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV2/NT4RemoteId",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "CV1 NT4 IP",
+            "x": 1440.0,
+            "y": 800.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV1/NT4RemoteIp",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "CV2 NT4 IP",
+            "x": 1680.0,
+            "y": 800.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Vision/CV2/NT4RemoteIp",
               "period": 0.2,
               "show_submit_button": false
             }
