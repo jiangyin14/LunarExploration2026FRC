@@ -115,7 +115,7 @@ final class VisionCamera {
     }
 
     Matrix<N3, N1> stdDevs =
-        calculateStdDevs(tagCount, averageDistance, multiTag, robotSpeeds);
+        calculateStdDevs(tagCount, averageDistance, multiTag, robotSpeeds, config.stdDevScale());
 
     return new ProcessedEstimate(
         robotPose,
@@ -128,7 +128,8 @@ final class VisionCamera {
                 tagCount,
                 averageDistance,
                 ambiguity,
-                multiTag)));
+                multiTag,
+                config.shouldFuse())));
   }
 
   private double getAverageTagDistance(Pose3d robotPose, List<PhotonTrackedTarget> targets) {
@@ -192,6 +193,15 @@ final class VisionCamera {
 
   static Matrix<N3, N1> calculateStdDevs(
       int tagCount, double averageDistanceMeters, boolean multiTag, ChassisSpeeds robotSpeeds) {
+    return calculateStdDevs(tagCount, averageDistanceMeters, multiTag, robotSpeeds, 1.0);
+  }
+
+  static Matrix<N3, N1> calculateStdDevs(
+      int tagCount,
+      double averageDistanceMeters,
+      boolean multiTag,
+      ChassisSpeeds robotSpeeds,
+      double stdDevScale) {
     double tagCountFactor = Math.max(1.0, tagCount);
     double distanceScale = averageDistanceMeters * averageDistanceMeters;
     double linearSpeed =
@@ -212,7 +222,7 @@ final class VisionCamera {
                 VisionConstants.MAX_THETA_STD_DEV)
             : VisionConstants.SINGLE_TAG_THETA_STD_DEV;
 
-    return VecBuilder.fill(xyStdDev, xyStdDev, thetaStdDev);
+    return VecBuilder.fill(xyStdDev * stdDevScale, xyStdDev * stdDevScale, thetaStdDev * stdDevScale);
   }
 
   private record ProcessedEstimate(Pose3d pose, Optional<VisionMeasurement> accepted) {}

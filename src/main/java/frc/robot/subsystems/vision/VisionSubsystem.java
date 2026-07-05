@@ -37,7 +37,9 @@ public class VisionSubsystem extends SubsystemBase {
     PhotonCamera.setVersionCheckEnabled(false);
 
     for (CameraConfig config : VisionConstants.CAMERA_CONFIGS) {
-      cameras.add(new VisionCamera(config, fieldLayout));
+      if (config.enabled()) {
+        cameras.add(new VisionCamera(config, fieldLayout));
+      }
     }
 
     if (RobotBase.isSimulation()) {

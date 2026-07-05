@@ -2,6 +2,7 @@ package frc.robot.subsystems.vision;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
@@ -18,6 +19,37 @@ class VisionCameraTest {
     assertEquals(FieldLayoutKind.REBUILT_ANDYMARK, VisionConstants.DEFAULT_FIELD_LAYOUT);
     assertTrue(fieldLayout.getFieldLength() > 0.0);
     assertTrue(fieldLayout.getFieldWidth() > 0.0);
+  }
+
+  @Test
+  void cameraConfigsDefaultToCv1FrontShadowValidation() {
+    CameraConfig[] configs = VisionConstants.CAMERA_CONFIGS;
+
+    assertEquals(4, configs.length);
+    assertEquals(VisionConstants.CV1_FRONT_NAME, configs[0].name());
+    assertEquals("http://10.99.99.101:1182/stream.mjpg", configs[0].driverStreamUrl());
+    assertEquals(VisionCameraRole.CV1_FRONT, configs[0].role());
+    assertTrue(configs[0].enabled());
+    assertFalse(configs[0].fusionEnabled());
+    assertFalse(configs[0].shouldFuse());
+
+    assertArrayEquals(
+        new VisionCameraRole[] {
+          VisionCameraRole.CV1_FRONT,
+          VisionCameraRole.CV1_REAR,
+          VisionCameraRole.CV2_FRONT_DOWN,
+          VisionCameraRole.CV2_REAR_DOWN
+        },
+        new VisionCameraRole[] {
+          configs[0].role(), configs[1].role(), configs[2].role(), configs[3].role()
+        });
+
+    assertEquals(1, java.util.Arrays.stream(configs).filter(CameraConfig::enabled).count());
+    for (int i = 1; i < configs.length; i++) {
+      assertFalse(configs[i].enabled());
+      assertFalse(configs[i].fusionEnabled());
+      assertFalse(configs[i].shouldFuse());
+    }
   }
 
   @Test
