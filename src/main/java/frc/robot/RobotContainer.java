@@ -132,12 +132,17 @@ public class RobotContainer {
 
   public Command getTestModeCommand() {
     return drivetrain.pidTuningOrSingleMotorTestCommand(
-        this::isDriverDriveEnabled, pidTuningService);
+        this::isDriverDriveEnabled, this::isGyroPrecisionSpinEnabled, pidTuningService);
   }
 
   private boolean isDriverDriveEnabled() {
     return !OperatorConstants.REQUIRE_DRIVER_ENABLE_TRIGGER_FOR_DRIVE
         || driverController.getRightTriggerAxis() >= OperatorConstants.DRIVER_ENABLE_TRIGGER_THRESHOLD;
+  }
+
+  private boolean isGyroPrecisionSpinEnabled() {
+    return driverController.getLeftTriggerAxis()
+        >= OperatorConstants.DRIVER_ENABLE_TRIGGER_THRESHOLD;
   }
 
   private static double scaledAxis(double value, double scale) {

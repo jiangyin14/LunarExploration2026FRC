@@ -96,7 +96,7 @@ public final class TunerConstants {
   private static final CANcoderConfiguration ENCODER_INITIAL_CONFIGS =
       new CANcoderConfiguration();
 
-  private static final Pigeon2Configuration PIGEON_CONFIGS = null;
+  private static final Pigeon2Configuration PIGEON_CONFIGS = new Pigeon2Configuration();
 
   public static final CANBus kCANBus = new CANBus(CanIdConstants.SWERVE_CAN_BUS);
 

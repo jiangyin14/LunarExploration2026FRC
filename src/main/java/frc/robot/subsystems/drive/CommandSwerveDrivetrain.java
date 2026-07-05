@@ -17,6 +17,7 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -53,6 +54,14 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private static final String SINGLE_MOTOR_APPLIED_VOLTS_KEY = "Drive/SingleMotor/AppliedVolts";
   private static final String SINGLE_MOTOR_MAX_VOLTS_KEY = "Drive/SingleMotor/MaxAbsVolts";
   private static final String TELEOP_DRIVE_MODE_KEY = "Drive/Teleop/DriveMode";
+  private static final String GYRO_SPIN_ACTIVE_KEY = "Drive/Test/GyroSpinActive";
+  private static final String GYRO_SPIN_RATE_DEG_PER_SEC_KEY = "Drive/Test/GyroSpinRateDegPerSec";
+  private static final String GYRO_SPIN_TARGET_DEG_KEY = "Drive/Test/GyroSpinTargetDeg";
+  private static final String GYRO_SPIN_CURRENT_DEG_KEY = "Drive/Test/GyroSpinCurrentDeg";
+  private static final String GYRO_SPIN_ERROR_DEG_KEY = "Drive/Test/GyroSpinErrorDeg";
+  private static final String GYRO_SPIN_APPLIED_OMEGA_KEY = "Drive/Test/GyroSpinAppliedOmegaRadPerSec";
+  private static final String GYRO_SPIN_CENTER_X_KEY = "Drive/Test/GyroSpinCenterXOffsetMeters";
+  private static final String GYRO_SPIN_CENTER_Y_KEY = "Drive/Test/GyroSpinCenterYOffsetMeters";
   private static final DriveRequestType TELEOP_DRIVE_REQUEST_TYPE = DriveRequestType.Velocity;
   private static final SteerRequestType TELEOP_STEER_REQUEST_TYPE = SteerRequestType.MotionMagicExpo;
 
@@ -64,6 +73,12 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       new SwerveRequest.RobotCentric()
           .withDriveRequestType(TELEOP_DRIVE_REQUEST_TYPE)
           .withSteerRequestType(TELEOP_STEER_REQUEST_TYPE);
+  private final SwerveRequest.RobotCentric gyroPrecisionSpinRequest =
+      new SwerveRequest.RobotCentric()
+          .withDriveRequestType(TELEOP_DRIVE_REQUEST_TYPE)
+          .withSteerRequestType(TELEOP_STEER_REQUEST_TYPE)
+          .withCenterOfRotation(GyroMotionCompensation.PIGEON_TRANSLATION_FROM_ROBOT_CENTER)
+          .withDesaturateWheelSpeeds(true);
   private final SwerveRequest.SwerveDriveBrake brakeRequest = new SwerveRequest.SwerveDriveBrake();
   private final SwerveRequest.Idle idleRequest = new SwerveRequest.Idle();
   private final SendableChooser<SingleMotorTarget> singleMotorChooser = new SendableChooser<>();
@@ -90,15 +105,25 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       new TeleopTranslationSlewLimiter(
           OperatorConstants.TRANSLATION_DIRECTION_RAMP_RATE_RADIANS_PER_SECOND,
           OperatorConstants.TRANSLATION_DIRECTION_MIN_SPEED_METERS_PER_SECOND);
+  private final PIDController gyroSpinHeadingController =
+      new PIDController(
+          OperatorConstants.TEST_GYRO_SPIN_HEADING_KP,
+          0.0,
+          OperatorConstants.TEST_GYRO_SPIN_HEADING_KD);
 
   private Notifier simNotifier;
   private double lastSimTimeSeconds;
   private boolean hasAppliedOperatorPerspective;
   private boolean webPidTuningActive;
+  private boolean gyroPrecisionSpinActive;
+  private double gyroSpinStartTimeSeconds;
+  private Rotation2d gyroSpinStartHeading = Rotation2d.kZero;
 
   public CommandSwerveDrivetrain(
       SwerveDrivetrainConstants drivetrainConstants, SwerveModuleConstants<?, ?, ?>... modules) {
     super(drivetrainConstants, modules);
+    gyroSpinHeadingController.enableContinuousInput(-Math.PI, Math.PI);
+    gyroSpinHeadingController.setTolerance(Math.toRadians(1.0));
     configureSingleMotorDashboard();
     if (Utils.isSimulation()) {
       startSimThread();
@@ -180,9 +205,15 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   }
 
   public Command pidTuningOrSingleMotorTestCommand(
-      BooleanSupplier driveEnabledSupplier, SwervePidTuningService pidTuningService) {
+      BooleanSupplier driveEnabledSupplier,
+      BooleanSupplier gyroSpinEnabledSupplier,
+      SwervePidTuningService pidTuningService) {
     return runEnd(
-            () -> runPidTuningOrSingleMotorTest(driveEnabledSupplier.getAsBoolean(), pidTuningService),
+            () ->
+                runTestModeControls(
+                    driveEnabledSupplier.getAsBoolean(),
+                    gyroSpinEnabledSupplier.getAsBoolean(),
+                    pidTuningService),
             () -> stopPidTuningOrSingleMotorTest(pidTuningService))
         .withName("PID Tuning Or Single Motor Test");
   }
@@ -293,6 +324,18 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     SmartDashboard.putString(
         TELEOP_DRIVE_MODE_KEY,
         "FB Velocity closed-loop on Voltage output; Turn MotionMagicExpo with direction buffer");
+    SmartDashboard.putBoolean(GYRO_SPIN_ACTIVE_KEY, false);
+    SmartDashboard.putNumber(
+        GYRO_SPIN_RATE_DEG_PER_SEC_KEY,
+        Math.toDegrees(OperatorConstants.TEST_GYRO_SPIN_RATE_RADIANS_PER_SECOND));
+    SmartDashboard.putNumber(GYRO_SPIN_TARGET_DEG_KEY, 0.0);
+    SmartDashboard.putNumber(GYRO_SPIN_CURRENT_DEG_KEY, 0.0);
+    SmartDashboard.putNumber(GYRO_SPIN_ERROR_DEG_KEY, 0.0);
+    SmartDashboard.putNumber(GYRO_SPIN_APPLIED_OMEGA_KEY, 0.0);
+    SmartDashboard.putNumber(
+        GYRO_SPIN_CENTER_X_KEY, GyroMotionCompensation.PIGEON_X_OFFSET_METERS);
+    SmartDashboard.putNumber(
+        GYRO_SPIN_CENTER_Y_KEY, GyroMotionCompensation.PIGEON_Y_OFFSET_METERS);
   }
 
   private void runSingleMotorTest(boolean deadmanEnabled) {
@@ -333,6 +376,20 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     SmartDashboard.putNumber(SINGLE_MOTOR_APPLIED_VOLTS_KEY, appliedVolts);
   }
 
+  private void runTestModeControls(
+      boolean deadmanEnabled,
+      boolean gyroSpinEnabled,
+      SwervePidTuningService pidTuningService) {
+    pidTuningService.updateSafetySnapshot(deadmanEnabled);
+    if (gyroSpinEnabled) {
+      runGyroPrecisionSpinTest(pidTuningService);
+      return;
+    }
+
+    stopGyroPrecisionSpinTest();
+    runPidTuningOrSingleMotorTest(deadmanEnabled, pidTuningService);
+  }
+
   private void runPidTuningOrSingleMotorTest(
       boolean deadmanEnabled, SwervePidTuningService pidTuningService) {
     pidTuningService.updateSafetySnapshot(deadmanEnabled);
@@ -347,6 +404,81 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       pidTuningService.markControlApplied(false, "PID tuner output is idle");
     }
     runSingleMotorTest(deadmanEnabled);
+  }
+
+  private void runGyroPrecisionSpinTest(SwervePidTuningService pidTuningService) {
+    if (!DriverStation.isTest()) {
+      stopGyroPrecisionSpinTest();
+      return;
+    }
+
+    if (pidTuningService.isOutputRequested()) {
+      pidTuningService.stopOutput("Gyro precision spin test active");
+    }
+    if (webPidTuningActive) {
+      stopAllModuleMotors();
+      restoreBaselinePidGains();
+      pidTuningService.markControlApplied(false, "Gyro precision spin test active");
+    }
+
+    double nowSeconds = Timer.getFPGATimestamp();
+    Rotation2d currentHeading = getPigeon2().getRotation2d();
+    if (!gyroPrecisionSpinActive) {
+      gyroSpinStartTimeSeconds = nowSeconds;
+      gyroSpinStartHeading = currentHeading;
+      gyroSpinHeadingController.reset();
+      gyroPrecisionSpinActive = true;
+    }
+
+    double requestedRateDegPerSecond =
+        SmartDashboard.getNumber(
+            GYRO_SPIN_RATE_DEG_PER_SEC_KEY,
+            Math.toDegrees(OperatorConstants.TEST_GYRO_SPIN_RATE_RADIANS_PER_SECOND));
+    double requestedRateRadiansPerSecond =
+        MathUtil.clamp(
+            Math.toRadians(requestedRateDegPerSecond),
+            -OperatorConstants.TEST_DRIVE_MAX_ANGULAR_RATE_RADIANS_PER_SECOND,
+            OperatorConstants.TEST_DRIVE_MAX_ANGULAR_RATE_RADIANS_PER_SECOND);
+    double targetHeadingRadians =
+        MathUtil.angleModulus(
+            gyroSpinStartHeading.getRadians()
+                + requestedRateRadiansPerSecond * (nowSeconds - gyroSpinStartTimeSeconds));
+    double correctionRadiansPerSecond =
+        MathUtil.clamp(
+            gyroSpinHeadingController.calculate(currentHeading.getRadians(), targetHeadingRadians),
+            -OperatorConstants.TEST_GYRO_SPIN_MAX_CORRECTION_RADIANS_PER_SECOND,
+            OperatorConstants.TEST_GYRO_SPIN_MAX_CORRECTION_RADIANS_PER_SECOND);
+    double appliedOmegaRadiansPerSecond =
+        MathUtil.clamp(
+            requestedRateRadiansPerSecond + correctionRadiansPerSecond,
+            -OperatorConstants.TEST_DRIVE_MAX_ANGULAR_RATE_RADIANS_PER_SECOND,
+            OperatorConstants.TEST_DRIVE_MAX_ANGULAR_RATE_RADIANS_PER_SECOND);
+
+    setControl(
+        gyroPrecisionSpinRequest
+            .withVelocityX(0.0)
+            .withVelocityY(0.0)
+            .withRotationalRate(appliedOmegaRadiansPerSecond)
+            .withCenterOfRotation(GyroMotionCompensation.PIGEON_TRANSLATION_FROM_ROBOT_CENTER));
+
+    double currentHeadingRadians = MathUtil.angleModulus(currentHeading.getRadians());
+    SmartDashboard.putBoolean(GYRO_SPIN_ACTIVE_KEY, true);
+    SmartDashboard.putNumber(GYRO_SPIN_TARGET_DEG_KEY, Math.toDegrees(targetHeadingRadians));
+    SmartDashboard.putNumber(GYRO_SPIN_CURRENT_DEG_KEY, Math.toDegrees(currentHeadingRadians));
+    SmartDashboard.putNumber(
+        GYRO_SPIN_ERROR_DEG_KEY,
+        Math.toDegrees(MathUtil.angleModulus(targetHeadingRadians - currentHeadingRadians)));
+    SmartDashboard.putNumber(GYRO_SPIN_APPLIED_OMEGA_KEY, appliedOmegaRadiansPerSecond);
+  }
+
+  private void stopGyroPrecisionSpinTest() {
+    if (gyroPrecisionSpinActive) {
+      setIdleControl();
+      gyroSpinHeadingController.reset();
+    }
+    gyroPrecisionSpinActive = false;
+    SmartDashboard.putBoolean(GYRO_SPIN_ACTIVE_KEY, false);
+    SmartDashboard.putNumber(GYRO_SPIN_APPLIED_OMEGA_KEY, 0.0);
   }
 
   private void runWebPidTuning(boolean deadmanEnabled, SwervePidTuningService pidTuningService) {
@@ -451,6 +583,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   }
 
   private void stopPidTuningOrSingleMotorTest(SwervePidTuningService pidTuningService) {
+    stopGyroPrecisionSpinTest();
     stopSingleMotorTest();
     restoreBaselinePidGains();
     pidTuningService.stopOutput("Test mode exited; PID tuner output stopped");
