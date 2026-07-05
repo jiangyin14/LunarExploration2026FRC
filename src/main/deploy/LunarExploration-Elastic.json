@@ -1,0 +1,784 @@
+{
+  "grid_size": 80,
+  "tabs": [
+    {
+      "name": "Teleoperated",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Map",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 640.0,
+            "height": 400.0,
+            "type": "Field",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Field",
+              "period": 0.06,
+              "field_game": "Rebuilt",
+              "robot_width": 0.8,
+              "robot_length": 0.8,
+              "show_other_objects": true,
+              "show_trajectories": true,
+              "field_rotation": 0.0,
+              "robot_color": 4294901760,
+              "trajectory_color": 4294967295,
+              "show_robot_outside_widget": true
+            }
+          },
+          {
+            "title": "PhotonVision-CV1 Driver View",
+            "x": 640.0,
+            "y": 0.0,
+            "width": 800.0,
+            "height": 400.0,
+            "type": "Camera Stream",
+            "properties": {
+              "topic": "/CameraPublisher/PhotonVision-CV1-Elastic",
+              "period": 0.06,
+              "fps": 20,
+              "compression": 30,
+              "resolution": [960, 540],
+              "rotation_turns": 0
+            }
+          },
+          {
+            "title": "Speed mps",
+            "x": 1440.0,
+            "y": 0.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/SpeedMps",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Match Time",
+            "x": 1680.0,
+            "y": 0.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Match Time",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/MatchTime",
+              "period": 0.06,
+              "time_display_mode": "Minutes and Seconds",
+              "red_start_time": 20,
+              "yellow_start_time": 30
+            }
+          },
+          {
+            "title": "Battery V",
+            "x": 1440.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/BatteryVoltsText",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Alliance",
+            "x": 1680.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Alliance",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Mode",
+            "x": 1440.0,
+            "y": 320.0,
+            "width": 240.0,
+            "height": 240.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Mode",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Right Trigger",
+            "x": 1680.0,
+            "y": 320.0,
+            "width": 240.0,
+            "height": 240.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/RightTriggerEnable",
+              "period": 0.06,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FMS / Driver Station",
+            "x": 0.0,
+            "y": 400.0,
+            "width": 640.0,
+            "height": 160.0,
+            "type": "FMSInfo",
+            "properties": {
+              "topic": "/FMSInfo",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Robot Alerts",
+            "x": 640.0,
+            "y": 400.0,
+            "width": 800.0,
+            "height": 160.0,
+            "type": "Alerts",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Alerts",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Comms",
+            "x": 0.0,
+            "y": 560.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Communications",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Robot Code",
+            "x": 160.0,
+            "y": 560.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/RobotCode",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Joystick",
+            "x": 320.0,
+            "y": 560.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Joysticks",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Auto Chooser",
+            "x": 480.0,
+            "y": 560.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/SmartDashboard/Auto Chooser",
+              "period": 0.2,
+              "sort_options": false
+            }
+          },
+          {
+            "title": "USB Order 2",
+            "x": 880.0,
+            "y": 560.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/USB/DriverController",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "PID Tuner URL",
+            "x": 1280.0,
+            "y": 560.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/PidTuner",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "CV1 Stream URL",
+            "x": 1600.0,
+            "y": 560.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Game Mode",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "FMSInfo",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 640.0,
+            "height": 160.0,
+            "type": "FMSInfo",
+            "properties": {
+              "topic": "/FMSInfo",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Robot Alerts",
+            "x": 640.0,
+            "y": 0.0,
+            "width": 800.0,
+            "height": 160.0,
+            "type": "Alerts",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Alerts",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Auto Chooser",
+            "x": 1440.0,
+            "y": 0.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/SmartDashboard/Auto Chooser",
+              "period": 0.2,
+              "sort_options": false
+            }
+          },
+          {
+            "title": "Mode",
+            "x": 0.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Mode",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Match Time",
+            "x": 240.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Match Time",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/MatchTime",
+              "period": 0.06,
+              "time_display_mode": "Minutes and Seconds",
+              "red_start_time": 20,
+              "yellow_start_time": 30
+            }
+          },
+          {
+            "title": "Alliance",
+            "x": 480.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Alliance",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Speed mps",
+            "x": 720.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/SpeedMps",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Battery V",
+            "x": 960.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/BatteryVoltsText",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Right Trigger",
+            "x": 1200.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/RightTriggerEnable",
+              "period": 0.06,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Comms",
+            "x": 1440.0,
+            "y": 160.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Communications",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Robot Code",
+            "x": 1600.0,
+            "y": 160.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/RobotCode",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Joystick",
+            "x": 1760.0,
+            "y": 160.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Joysticks",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "USB 0",
+            "x": 0.0,
+            "y": 320.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/USB/0",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "USB 1",
+            "x": 480.0,
+            "y": 320.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/USB/1",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "USB 2 Driver Controller",
+            "x": 960.0,
+            "y": 320.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/USB/DriverController",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "PID Tuner URL",
+            "x": 1440.0,
+            "y": 320.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/PidTuner",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Map",
+            "x": 0.0,
+            "y": 480.0,
+            "width": 640.0,
+            "height": 240.0,
+            "type": "Field",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Field",
+              "period": 0.06,
+              "field_game": "Rebuilt",
+              "robot_width": 0.8,
+              "robot_length": 0.8,
+              "show_other_objects": true,
+              "show_trajectories": true,
+              "field_rotation": 0.0,
+              "robot_color": 4294901760,
+              "trajectory_color": 4294967295,
+              "show_robot_outside_widget": true
+            }
+          },
+          {
+            "title": "PhotonVision-CV1 Driver View",
+            "x": 640.0,
+            "y": 480.0,
+            "width": 800.0,
+            "height": 240.0,
+            "type": "Camera Stream",
+            "properties": {
+              "topic": "/CameraPublisher/PhotonVision-CV1-Elastic",
+              "period": 0.06,
+              "fps": 20,
+              "compression": 30,
+              "resolution": [960, 540],
+              "rotation_turns": 0
+            }
+          },
+          {
+            "title": "CV1 Stream URL",
+            "x": 1440.0,
+            "y": 480.0,
+            "width": 480.0,
+            "height": 240.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Diagnostics",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "PhotonVision-CV1 Driver View",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 960.0,
+            "height": 480.0,
+            "type": "Camera Stream",
+            "properties": {
+              "topic": "/CameraPublisher/PhotonVision-CV1-Elastic",
+              "period": 0.06,
+              "fps": 20,
+              "compression": 30,
+              "resolution": [960, 540],
+              "rotation_turns": 0
+            }
+          },
+          {
+            "title": "Map",
+            "x": 960.0,
+            "y": 0.0,
+            "width": 480.0,
+            "height": 480.0,
+            "type": "Field",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Field",
+              "period": 0.06,
+              "field_game": "Rebuilt",
+              "robot_width": 0.8,
+              "robot_length": 0.8,
+              "show_other_objects": true,
+              "show_trajectories": true,
+              "field_rotation": 0.0,
+              "robot_color": 4294901760,
+              "trajectory_color": 4294967295,
+              "show_robot_outside_widget": true
+            }
+          },
+          {
+            "title": "Speed",
+            "x": 1440.0,
+            "y": 0.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Number Bar",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/SpeedMps",
+              "period": 0.06,
+              "min_value": 0.0,
+              "max_value": 5.0,
+              "divisions": 6,
+              "inverted": false,
+              "orientation": "horizontal"
+            }
+          },
+          {
+            "title": "Omega",
+            "x": 1680.0,
+            "y": 0.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Number Bar",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/OmegaRadPerSec",
+              "period": 0.06,
+              "min_value": -6.0,
+              "max_value": 6.0,
+              "divisions": 7,
+              "inverted": false,
+              "orientation": "horizontal"
+            }
+          },
+          {
+            "title": "Heading",
+            "x": 1440.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Pose/HeadingDeg",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Battery V",
+            "x": 1680.0,
+            "y": 160.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/BatteryVoltsText",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Right Trigger",
+            "x": 1440.0,
+            "y": 320.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/RightTriggerEnable",
+              "period": 0.06,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Mode",
+            "x": 1680.0,
+            "y": 320.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Robot/Mode",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Single Motor Selected",
+            "x": 0.0,
+            "y": 480.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/SingleMotor/Selected",
+              "period": 0.2,
+              "sort_options": false
+            }
+          },
+          {
+            "title": "Single Motor Active",
+            "x": 400.0,
+            "y": 480.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/SingleMotor/Active",
+              "period": 0.06,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Applied Volts",
+            "x": 720.0,
+            "y": 480.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/SingleMotor/AppliedVolts",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Max Volts",
+            "x": 880.0,
+            "y": 480.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/SingleMotor/MaxAbsVolts",
+              "period": 0.2,
+              "show_submit_button": true
+            }
+          },
+          {
+            "title": "Enable Single Motor",
+            "x": 1040.0,
+            "y": 480.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Toggle Button",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/SingleMotor/Enable",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Robot Alerts",
+            "x": 1200.0,
+            "y": 480.0,
+            "width": 720.0,
+            "height": 160.0,
+            "type": "Alerts",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Alerts",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Scheduler",
+            "x": 0.0,
+            "y": 640.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Scheduler",
+            "properties": {
+              "topic": "/SmartDashboard/Scheduler",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "PID Tuner URL",
+            "x": 480.0,
+            "y": 640.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/PidTuner",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "CV1 Stream URL",
+            "x": 960.0,
+            "y": 640.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "USB Order 2",
+            "x": 1440.0,
+            "y": 640.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/USB/DriverController",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lunar PID Tuner</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --bg: #eef4f7;
+        --ink: #142028;
+        --muted: #5d6b73;
+        --panel: rgba(255, 255, 255, 0.58);
+        --panel-strong: rgba(255, 255, 255, 0.78);
+        --line: rgba(255, 255, 255, 0.72);
+        --line-dark: rgba(79, 99, 110, 0.26);
+        --control: rgba(255, 255, 255, 0.54);
+        --accent: #0b7f91;
+        --accent-ink: #064f5c;
+        --good: #147c47;
+        --bad: #b6354f;
+        --warn: #9b6b13;
+        --shadow: 0 22px 64px rgba(48, 68, 80, 0.2);
+      }
+
+      html[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #080d10;
+        --ink: #eef6f8;
+        --muted: #9aaab2;
+        --panel: rgba(23, 31, 36, 0.58);
+        --panel-strong: rgba(28, 37, 43, 0.76);
+        --line: rgba(255, 255, 255, 0.15);
+        --line-dark: rgba(0, 0, 0, 0.36);
+        --control: rgba(14, 21, 25, 0.62);
+        --accent: #62cfe0;
+        --accent-ink: #a5eff6;
+        --good: #75df9a;
+        --bad: #ff8498;
+        --warn: #efbe58;
+        --shadow: 0 24px 74px rgba(0, 0, 0, 0.48);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), transparent 34%),
+          linear-gradient(215deg, rgba(223, 153, 40, 0.12), transparent 36%),
+          var(--bg);
+        color: var(--ink);
+      }
+
+      body::before {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        content: "";
+        background-image:
+          linear-gradient(rgba(90, 112, 124, 0.08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(90, 112, 124, 0.08) 1px, transparent 1px);
+        background-size: 34px 34px;
+        mask-image: linear-gradient(180deg, #000, transparent 78%);
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 16px 22px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel-strong);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(24px) saturate(1.55);
+        -webkit-backdrop-filter: blur(24px) saturate(1.55);
+      }
+
+      h1,
+      h2 {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      h2 {
+        font-size: 17px;
+      }
+
+      small,
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+        gap: 18px;
+        padding: 18px;
+      }
+
+      aside,
+      section {
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: var(--panel);
+        box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        backdrop-filter: blur(24px) saturate(1.45);
+        -webkit-backdrop-filter: blur(24px) saturate(1.45);
+      }
+
+      .panel {
+        padding: 16px;
+      }
+
+      .stack {
+        display: grid;
+        gap: 14px;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .status {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      input,
+      select,
+      button {
+        min-height: 38px;
+        border: 1px solid var(--line-dark);
+        border-radius: 999px;
+        background: var(--control);
+        color: var(--ink);
+        font: inherit;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.25),
+          0 8px 20px rgba(0, 0, 0, 0.06);
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 8px 10px;
+      }
+
+      button {
+        cursor: pointer;
+        padding: 8px 12px;
+        font-weight: 750;
+      }
+
+      button:hover {
+        border-color: var(--accent);
+      }
+
+      .primary {
+        color: var(--accent-ink);
+        border-color: color-mix(in srgb, var(--accent) 50%, var(--line-dark));
+        background: color-mix(in srgb, var(--accent) 24%, var(--control));
+      }
+
+      .danger {
+        color: var(--bad);
+        border-color: color-mix(in srgb, var(--bad) 46%, var(--line-dark));
+        background: color-mix(in srgb, var(--bad) 16%, var(--control));
+      }
+
+      .warn {
+        color: var(--warn);
+        border-color: color-mix(in srgb, var(--warn) 48%, var(--line-dark));
+        background: color-mix(in srgb, var(--warn) 17%, var(--control));
+      }
+
+      .metric {
+        min-height: 72px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel);
+      }
+
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 750;
+      }
+
+      .metric strong {
+        display: block;
+        margin-top: 5px;
+        overflow-wrap: anywhere;
+      }
+
+      .good strong {
+        color: var(--good);
+      }
+
+      .bad strong {
+        color: var(--bad);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        overflow: hidden;
+        border-radius: 18px;
+        background: var(--panel);
+      }
+
+      th,
+      td {
+        padding: 8px;
+        border-bottom: 1px solid var(--line-dark);
+        text-align: left;
+        font-size: 13px;
+      }
+
+      th {
+        color: var(--muted);
+      }
+
+      pre,
+      .history {
+        margin: 0;
+        max-height: 230px;
+        overflow: auto;
+        padding: 12px;
+        border: 1px solid var(--line-dark);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--control) 86%, transparent);
+        font-size: 12px;
+      }
+
+      .history {
+        min-height: 84px;
+      }
+
+      .theme-toggle {
+        display: inline-grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+        padding: 3px;
+        border: 1px solid var(--line-dark);
+        border-radius: 999px;
+        background: var(--control);
+      }
+
+      .theme-toggle button {
+        min-height: 30px;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        color: var(--muted);
+      }
+
+      html[data-theme="light"] .theme-toggle button[data-theme-choice="light"],
+      html[data-theme="dark"] .theme-toggle button[data-theme-choice="dark"] {
+        background: var(--panel-strong);
+        color: var(--ink);
+      }
+
+      @media (max-width: 940px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+
+        .status {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Lunar Exploration PID Tuner</h1>
+        <small>roboRIO 10.99.99.2:5800 · Test 模式 + 右扳机安全门</small>
+      </div>
+      <div class="row">
+        <div class="theme-toggle" aria-label="Theme">
+          <button type="button" data-theme-choice="light">浅色</button>
+          <button type="button" data-theme-choice="dark">深色</button>
+        </div>
+        <strong id="summary">Connecting...</strong>
+      </div>
+    </header>
+
+    <main>
+      <aside class="panel stack">
+        <label>
+          电机
+          <select id="target"></select>
+        </label>
+
+        <label>
+          输出模式
+          <select id="outputMode"></select>
+          <span class="hint">Turn 只允许单电机；FB 可选单电机、四轮速度、四轮表征。</span>
+        </label>
+
+        <div class="grid">
+          <label>kP <input id="kP" inputmode="decimal" /></label>
+          <label>kI <input id="kI" inputmode="decimal" /></label>
+          <label>kD <input id="kD" inputmode="decimal" /></label>
+          <label>kS <input id="kS" inputmode="decimal" /></label>
+          <label>kV <input id="kV" inputmode="decimal" /></label>
+          <label>kA <input id="kA" inputmode="decimal" /></label>
+        </div>
+
+        <button id="applyGains" class="primary">应用参数</button>
+
+        <label>
+          测试幅度 / 表征上限
+          <input id="testSetpoint" inputmode="decimal" />
+          <span class="hint" id="setpointHint">正在读取状态...</span>
+        </label>
+
+        <div class="actions">
+          <button id="start" class="primary">启动测试</button>
+          <button id="updateSweep">更新幅度</button>
+          <button id="stop" class="danger">停止输出</button>
+          <button id="save">保存结果</button>
+          <button id="smaller">抖动更小了</button>
+          <button id="larger">抖动更大了</button>
+          <button id="mechanical" class="warn">疑似打齿</button>
+          <button id="applyCharacterization">应用表征 kS/kV</button>
+          <button id="clearCharacterization">清空表征样本</button>
+        </div>
+
+        <div class="history" id="history"></div>
+      </aside>
+
+      <section class="panel stack">
+        <div class="status">
+          <div class="metric" id="modeBox">
+            <span>DS Mode</span>
+            <strong id="mode">Unknown</strong>
+          </div>
+          <div class="metric" id="deadmanBox">
+            <span>Right Trigger</span>
+            <strong id="deadman">false</strong>
+          </div>
+          <div class="metric" id="outputBox">
+            <span>Output</span>
+            <strong id="output">Idle</strong>
+          </div>
+          <div class="metric">
+            <span>Next Step</span>
+            <strong id="nextStep">-</strong>
+          </div>
+        </div>
+
+        <div class="metric">
+          <span>Status</span>
+          <strong id="status">-</strong>
+        </div>
+
+        <div class="row">
+          <h2>选中电机遥测</h2>
+          <button id="refresh">刷新</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Telemetry</th>
+              <th>Value</th>
+              <th>Telemetry</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody id="telemetry"></tbody>
+        </table>
+
+        <h2>四个 FB 实时遥测</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>电机</th>
+              <th>速度 rps</th>
+              <th>电压 V</th>
+              <th>供电 A</th>
+              <th>闭环误差</th>
+            </tr>
+          </thead>
+          <tbody id="driveTelemetry"></tbody>
+        </table>
+
+        <h2>FB 表征结果</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>电机</th>
+              <th>样本</th>
+              <th>kS</th>
+              <th>kV</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody id="characterization"></tbody>
+        </table>
+
+        <h2>TunerConstants 片段</h2>
+        <pre id="snippet"></pre>
+      </section>
+    </main>
+
+    <script>
+      const gainKeys = ["kP", "kI", "kD", "kS", "kV", "kA"];
+      const modeNames = {
+        SINGLE_MOTOR: "单电机",
+        ALL_FB_VELOCITY: "四 FB 速度扫动",
+        FB_CHARACTERIZATION: "四 FB 电压表征",
+      };
+      const targetSelect = document.querySelector("#target");
+      const modeSelect = document.querySelector("#outputMode");
+      let targetsLoaded = false;
+      let modesLoaded = false;
+      let latestState = null;
+      let setpointDirty = false;
+
+      const storedTheme = localStorage.getItem("pid-tuner-theme");
+      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = storedTheme || systemTheme;
+
+      async function api(path, data = {}) {
+        const response = await fetch(path, {
+          method: "POST",
+          body: new URLSearchParams(data),
+        });
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+        latestState = await response.json();
+        render(latestState);
+      }
+
+      async function refresh() {
+        const response = await fetch("/api/state", { cache: "no-store" });
+        latestState = await response.json();
+        render(latestState);
+      }
+
+      function render(state) {
+        document.querySelector("#summary").textContent = `${state.selectedLabel} · ${modeText(state.outputMode)}`;
+        document.querySelector("#mode").textContent =
+          state.driverStationMode + (state.enabled ? " Enabled" : " Disabled");
+        document.querySelector("#deadman").textContent = String(state.deadman);
+        document.querySelector("#output").textContent =
+          state.outputApplied ? "Applied" : state.outputRequested ? "Armed" : "Idle";
+        document.querySelector("#nextStep").textContent = state.recommendation;
+        document.querySelector("#status").textContent = state.status;
+        document.querySelector("#snippet").textContent = state.javaSnippet;
+
+        setClass("#modeBox", state.testMode && state.enabled);
+        setClass("#deadmanBox", state.deadman);
+        setClass("#outputBox", state.outputApplied);
+
+        if (!targetsLoaded) {
+          targetSelect.innerHTML = "";
+          state.targets.forEach((target) => {
+            const option = document.createElement("option");
+            option.value = target.id;
+            option.textContent = target.label;
+            targetSelect.appendChild(option);
+          });
+          targetsLoaded = true;
+        }
+        targetSelect.value = state.selected;
+
+        if (!modesLoaded) {
+          modeSelect.innerHTML = "";
+          state.outputModes.forEach((mode) => {
+            const option = document.createElement("option");
+            option.value = mode.id;
+            option.textContent = modeText(mode.id);
+            modeSelect.appendChild(option);
+          });
+          modesLoaded = true;
+        }
+        modeSelect.value = state.outputMode;
+
+        gainKeys.forEach((key) => {
+          const input = document.querySelector("#" + key);
+          if (document.activeElement !== input) {
+            input.value = fmt(state.selectedGains[key], 6);
+          }
+        });
+
+        const setpoint = document.querySelector("#testSetpoint");
+        const label =
+          state.testSetpointUnit === "V"
+            ? `表征最大电压 ${fmt(state.testSetpointMax, 2)} V，斜坡 ${fmt(
+                state.characterizationRampRateVoltsPerSecond,
+                2,
+              )} V/s`
+            : state.testSetpointUnit === "rps"
+              ? `速度幅度 rps，最大 ${fmt(state.testSetpointMax, 2)}；正弦扫动 0 到峰值约 2 秒`
+              : `Turn 扫动 rot，最大 ${fmt(state.testSetpointMax, 2)}`;
+        document.querySelector("#setpointHint").textContent = label;
+        setpoint.setAttribute("max", state.testSetpointMax);
+        setpoint.setAttribute("step", state.testSetpointUnit === "rot" ? "0.01" : "0.05");
+        if (document.activeElement !== setpoint && !setpointDirty) {
+          setpoint.value = fmt(state.testSetpoint, 6);
+        }
+
+        renderSelectedTelemetry(state);
+        renderDriveTelemetry(state);
+        renderCharacterization(state);
+        renderHistory(state);
+      }
+
+      function renderSelectedTelemetry(state) {
+        const telemetry = state.telemetry;
+        const rows = [
+          ["Loop Reference", state.testReference],
+          ["Position Rot", telemetry.positionRotations],
+          ["Velocity RPS", telemetry.velocityRotationsPerSecond],
+          ["Motor Volts", telemetry.motorVoltage],
+          ["Supply Amps", telemetry.supplyCurrent],
+          ["Stator Amps", telemetry.statorCurrent],
+          ["Closed Loop Error", telemetry.closedLoopError],
+          ["Closed Loop Ref", telemetry.closedLoopReference],
+          ["Closed Loop Output", telemetry.closedLoopOutput],
+          ["Turn Center", state.turnCenterPositionRotations],
+        ];
+        document.querySelector("#telemetry").innerHTML = rows
+          .map((row, index) => {
+            if (index % 2 !== 0) return "";
+            const next = rows[index + 1] || ["", ""];
+            return `<tr><td>${row[0]}</td><td>${fmt(row[1], 5)}</td><td>${next[0]}</td><td>${fmt(
+              next[1],
+              5,
+            )}</td></tr>`;
+          })
+          .join("");
+      }
+
+      function renderDriveTelemetry(state) {
+        document.querySelector("#driveTelemetry").innerHTML = state.targets
+          .filter((target) => target.driveMotor)
+          .map((target) => {
+            const telemetry = state.driveTelemetry[target.id];
+            return `<tr><td>${target.label}</td><td>${fmt(
+              telemetry.velocityRotationsPerSecond,
+              5,
+            )}</td><td>${fmt(telemetry.motorVoltage, 3)}</td><td>${fmt(
+              telemetry.supplyCurrent,
+              3,
+            )}</td><td>${fmt(telemetry.closedLoopError, 5)}</td></tr>`;
+          })
+          .join("");
+      }
+
+      function renderCharacterization(state) {
+        const rows = state.targets
+          .filter((target) => target.driveMotor)
+          .map((target) => [target.label, state.driveCharacterization.motors[target.id]]);
+        rows.push(["四轮平均", state.driveCharacterization.average]);
+        document.querySelector("#characterization").innerHTML = rows
+          .map(([label, result]) => {
+            const cls = result.valid ? "good" : "bad";
+            return `<tr class="${cls}"><td>${label}</td><td>${result.sampleCount}</td><td>${fmt(
+              result.kS,
+              6,
+            )}</td><td>${fmt(result.kV, 6)}</td><td>${escapeHtml(result.message)}</td></tr>`;
+          })
+          .join("");
+      }
+
+      function renderHistory(state) {
+        document.querySelector("#history").innerHTML =
+          state.history.length === 0
+            ? "暂无人工反馈记录"
+            : state.history.map((line) => `<div>${escapeHtml(line)}</div>`).join("");
+      }
+
+      function currentGains() {
+        const data = {};
+        gainKeys.forEach((key) => {
+          data[key] = document.querySelector("#" + key).value;
+        });
+        return data;
+      }
+
+      function currentTestConfig() {
+        return {
+          mode: modeSelect.value,
+          testSetpoint: document.querySelector("#testSetpoint").value,
+        };
+      }
+
+      function setClass(selector, good) {
+        const element = document.querySelector(selector);
+        element.classList.toggle("good", Boolean(good));
+        element.classList.toggle("bad", !good);
+      }
+
+      function modeText(id) {
+        return modeNames[id] || id;
+      }
+
+      function fmt(value, digits) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number.toFixed(digits) : "-";
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+        });
+      }
+
+      targetSelect.addEventListener("change", () => {
+        setpointDirty = false;
+        api("/api/select", { target: targetSelect.value });
+      });
+      modeSelect.addEventListener("change", () => {
+        setpointDirty = false;
+        api("/api/mode", { mode: modeSelect.value });
+      });
+      document.querySelector("#applyGains").addEventListener("click", () =>
+        api("/api/gains", currentGains()),
+      );
+      document.querySelector("#testSetpoint").addEventListener("input", () => {
+        setpointDirty = true;
+      });
+      document.querySelector("#start").addEventListener("click", async () => {
+        await api("/api/start", currentTestConfig());
+        setpointDirty = false;
+      });
+      document.querySelector("#updateSweep").addEventListener("click", async () => {
+        await api("/api/sweep", currentTestConfig());
+        setpointDirty = false;
+      });
+      document.querySelector("#stop").addEventListener("click", () => api("/api/stop"));
+      document.querySelector("#smaller").addEventListener("click", () =>
+        api("/api/feedback", { feedback: "SMALLER" }),
+      );
+      document.querySelector("#larger").addEventListener("click", () =>
+        api("/api/feedback", { feedback: "LARGER" }),
+      );
+      document.querySelector("#mechanical").addEventListener("click", () =>
+        api("/api/feedback", { feedback: "MECHANICAL_GEARING" }),
+      );
+      document.querySelector("#applyCharacterization").addEventListener("click", () =>
+        api("/api/apply-characterization"),
+      );
+      document.querySelector("#clearCharacterization").addEventListener("click", () =>
+        api("/api/clear-characterization"),
+      );
+      document.querySelector("#save").addEventListener("click", () => api("/api/save"));
+      document.querySelector("#refresh").addEventListener("click", refresh);
+      document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const theme = button.dataset.themeChoice;
+          document.documentElement.dataset.theme = theme;
+          localStorage.setItem("pid-tuner-theme", theme);
+        });
+      });
+
+      refresh();
+      window.setInterval(refresh, 300);
+    </script>
+  </body>
+</html>
