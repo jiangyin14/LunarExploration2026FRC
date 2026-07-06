@@ -161,16 +161,7 @@ class TuningStepPlanner {
   }
 
   private static double clamp(PidGainParameter parameter, double value) {
-    double max =
-        switch (parameter) {
-          case P -> 250.0;
-          case I -> 5.0;
-          case D -> 50.0;
-          case S -> 5.0;
-          case V -> 20.0;
-          case A -> 10.0;
-        };
-    return Math.min(max, Math.max(0.0, value));
+    return Math.min(parameter.max(), Math.max(0.0, value));
   }
 
   private static String format(double value) {
