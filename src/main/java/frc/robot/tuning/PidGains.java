@@ -36,7 +36,7 @@ public record PidGains(double kP, double kI, double kD, double kS, double kV, do
   }
 
   PidGains with(PidGainParameter parameter, double value) {
-    double clamped = Math.max(0.0, value);
+    double clamped = clamp(parameter, value);
     return switch (parameter) {
       case P -> new PidGains(clamped, kI, kD, kS, kV, kA);
       case I -> new PidGains(kP, clamped, kD, kS, kV, kA);
@@ -45,6 +45,20 @@ public record PidGains(double kP, double kI, double kD, double kS, double kV, do
       case V -> new PidGains(kP, kI, kD, kS, clamped, kA);
       case A -> new PidGains(kP, kI, kD, kS, kV, clamped);
     };
+  }
+
+  PidGains clampedToLimits() {
+    return new PidGains(
+        clamp(PidGainParameter.P, kP),
+        clamp(PidGainParameter.I, kI),
+        clamp(PidGainParameter.D, kD),
+        clamp(PidGainParameter.S, kS),
+        clamp(PidGainParameter.V, kV),
+        clamp(PidGainParameter.A, kA));
+  }
+
+  private static double clamp(PidGainParameter parameter, double value) {
+    return Math.min(parameter.max(), Math.max(0.0, value));
   }
 
   public String toJson() {

@@ -26,7 +26,7 @@ public class SwervePidTuningService {
   private static final double DEFAULT_DRIVE_VELOCITY_RPS = 0.35;
   private static final double DEFAULT_TURN_SWEEP_AMPLITUDE_ROTATIONS = 0.20;
   private static final double MAX_ABS_DRIVE_VELOCITY_RPS = 5.00;
-  private static final double MAX_ABS_TURN_SWEEP_AMPLITUDE_ROTATIONS = 0.50;
+  private static final double MAX_ABS_TURN_SWEEP_AMPLITUDE_ROTATIONS = 2.50;
   private static final double DEFAULT_CHARACTERIZATION_MAX_VOLTS = 2.00;
   private static final double MAX_ABS_CHARACTERIZATION_VOLTS = 4.00;
   private static final double CHARACTERIZATION_RAMP_RATE_VOLTS_PER_SECOND = 0.25;
@@ -301,7 +301,8 @@ public class SwervePidTuningService {
               readDouble(form, "kD", current.kD()),
               readDouble(form, "kS", current.kS()),
               readDouble(form, "kV", current.kV()),
-              readDouble(form, "kA", current.kA()));
+              readDouble(form, "kA", current.kA()))
+              .clampedToLimits();
       activeGains.put(selectedTarget, next);
       planners.get(selectedTarget).reset(next);
       gainsVersion++;
@@ -580,6 +581,9 @@ public class SwervePidTuningService {
           + "\"selectedGains\":"
           + activeGains.get(selectedTarget).toJson()
           + ","
+          + "\"gainLimits\":"
+          + gainLimitsJson()
+          + ","
           + "\"bestGains\":"
           + planner.best().toJson()
           + ","
@@ -691,6 +695,28 @@ public class SwervePidTuningService {
       }
       first = false;
       builder.append('"').append(target.name()).append("\":").append(activeGains.get(target).toJson());
+    }
+    return builder.append('}').toString();
+  }
+
+  private static String gainLimitsJson() {
+    StringBuilder builder = new StringBuilder("{");
+    boolean first = true;
+    for (PidGainParameter parameter : PidGainParameter.values()) {
+      if (!first) {
+        builder.append(',');
+      }
+      first = false;
+      builder
+          .append('"')
+          .append(parameter.jsonKey())
+          .append("\":{\"min\":0.0,\"max\":")
+          .append(format(parameter.max()))
+          .append(",\"step\":")
+          .append(format(parameter.sliderStep()))
+          .append(",\"digits\":")
+          .append(parameter.displayDigits())
+          .append('}');
     }
     return builder.append('}').toString();
   }

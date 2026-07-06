@@ -61,4 +61,16 @@ class TuningStepPlannerTest {
     assertTrue(planner.best().kP() <= 250.0);
     assertTrue(candidate.kP() <= 250.0);
   }
+
+  @Test
+  void manualGainsClampToConfiguredSliderLimits() {
+    PidGains clamped = new PidGains(999.0, -1.0, 999.0, 999.0, 999.0, 999.0).clampedToLimits();
+
+    assertEquals(250.0, clamped.kP(), 1.0e-9);
+    assertEquals(0.0, clamped.kI(), 1.0e-9);
+    assertEquals(50.0, clamped.kD(), 1.0e-9);
+    assertEquals(5.0, clamped.kS(), 1.0e-9);
+    assertEquals(20.0, clamped.kV(), 1.0e-9);
+    assertEquals(10.0, clamped.kA(), 1.0e-9);
+  }
 }
