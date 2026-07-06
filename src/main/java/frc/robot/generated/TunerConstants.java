@@ -53,16 +53,16 @@ public final class TunerConstants {
   private static final Current DRIVE_SUPPLY_CURRENT_LIMIT = Amps.of(70.0);
   private static final Current STEER_STATOR_CURRENT_LIMIT = Amps.of(60.0);
 
-  public static final Slot0Configs LF_TURN_GAINS = steerGains(20.0, 0.1, 0.4, 0.10, 3.21, 0.0);
+  public static final Slot0Configs LF_TURN_GAINS = steerGains(45.0, 0.1, 0.00, 0.10, 0.00, 0.0);
   public static final Slot0Configs LF_FB_GAINS = driveGains(0.10, 0.0, 0.0, 0.22, 0.124, 0.0);
 
-  public static final Slot0Configs RF_TURN_GAINS = steerGains(20.0, 0.1, 0.4, 0.10, 3.21, 0.0);
+  public static final Slot0Configs RF_TURN_GAINS = steerGains(45.0, 0.1, 0.00, 0.10, 0.00, 0.0);
   public static final Slot0Configs RF_FB_GAINS = driveGains(0.10, 0.0, 0.0, 0.22, 0.124, 0.0);
 
-  public static final Slot0Configs LB_TURN_GAINS = steerGains(2.0, 0.1, 0.4, 0.10, 3.21, 0.0);
+  public static final Slot0Configs LB_TURN_GAINS = steerGains(45.0, 0.1, 0.00, 0.10, 0.00, 0.0);
   public static final Slot0Configs LB_FB_GAINS = driveGains(0.10, 0.0, 0.0, 0.22, 0.124, 0.0);
 
-  public static final Slot0Configs RB_TURN_GAINS = steerGains(20.0, 0.1, 0.4, 0.10, 3.21, 0.0);
+  public static final Slot0Configs RB_TURN_GAINS = steerGains(45.0, 0.1, 0.00, 0.10, 0.00, 0.0);
   public static final Slot0Configs RB_FB_GAINS = driveGains(0.10, 0.0, 0.0, 0.22, 0.124, 0.0);
 
   private static final ClosedLoopOutputType STEER_CLOSED_LOOP_OUTPUT =
