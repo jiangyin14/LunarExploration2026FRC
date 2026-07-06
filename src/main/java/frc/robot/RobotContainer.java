@@ -132,7 +132,10 @@ public class RobotContainer {
 
   public Command getTestModeCommand() {
     return drivetrain.pidTuningOrSingleMotorTestCommand(
-        this::isDriverDriveEnabled, this::isGyroPrecisionSpinEnabled, pidTuningService);
+        this::isDriverDriveEnabled,
+        this::isGyroPrecisionSpinEnabled,
+        this::driverControllerPov,
+        pidTuningService);
   }
 
   private boolean isDriverDriveEnabled() {
@@ -143,6 +146,10 @@ public class RobotContainer {
   private boolean isGyroPrecisionSpinEnabled() {
     return driverController.getLeftTriggerAxis()
         >= OperatorConstants.DRIVER_ENABLE_TRIGGER_THRESHOLD;
+  }
+
+  private int driverControllerPov() {
+    return driverController.getHID().getPOV();
   }
 
   private static double scaledAxis(double value, double scale) {
