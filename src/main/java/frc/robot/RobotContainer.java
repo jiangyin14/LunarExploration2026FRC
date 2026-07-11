@@ -1,17 +1,26 @@
 package frc.robot;
 
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.commands.FaceTargetCommand;
 import frc.robot.constants.OperatorConstants;
 import frc.robot.dashboard.DashboardTelemetry;
 import frc.robot.dashboard.DriverViewPublisher;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.CommandSwerveDrivetrain;
+import frc.robot.subsystems.fuel.FeedIO;
+import frc.robot.subsystems.fuel.FuelIntakeSubsystem;
+import frc.robot.subsystems.fuel.IntakeIO;
+import frc.robot.subsystems.fuel.ShooterAngleIO;
+import frc.robot.subsystems.fuel.ShooterAngleSubsystem;
+import frc.robot.subsystems.fuel.ShooterFeedSubsystem;
+import frc.robot.subsystems.fuel.TalonFxShooterIO;
 import frc.robot.subsystems.vision.FieldTargets;
 import frc.robot.subsystems.vision.VisionMeasurement;
 import frc.robot.subsystems.vision.VisionSubsystem;
@@ -24,6 +33,11 @@ public class RobotContainer {
   private final SendableChooser<Command> autoChooser = new SendableChooser<>();
 
   private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
+  private final FuelIntakeSubsystem fuelIntake = new FuelIntakeSubsystem(new IntakeIO.Noop());
+  private final ShooterFeedSubsystem shooterFeed =
+      new ShooterFeedSubsystem(new TalonFxShooterIO(), new FeedIO.Noop());
+  private final ShooterAngleSubsystem shooterAngle =
+      new ShooterAngleSubsystem(new ShooterAngleIO.Noop());
   private final DashboardTelemetry dashboardTelemetry = new DashboardTelemetry();
   private final SwervePidTuningService pidTuningService =
       new SwervePidTuningService(
@@ -59,11 +73,54 @@ public class RobotContainer {
   }
 
   private void configureBindings() {
-    driverController.b().whileTrue(drivetrain.brakeCommand());
+    Trigger teleopEnabled = new Trigger(DriverStation::isTeleopEnabled);
+    Trigger intakeReverseButton = teleopEnabled.and(driverController.b());
+    Trigger rawShootButton = teleopEnabled.and(driverController.y());
+    Trigger shooterReverseButton = teleopEnabled.and(driverController.a());
+    Trigger shootButton =
+        rawShootButton
+            .and(driverController.a().negate())
+            .and(() -> !shooterFeed.isShootingRearmRequired());
+
+    teleopEnabled.and(driverController.rightStick()).whileTrue(drivetrain.brakeCommand());
+
+    driverController
+        .x()
+        .onTrue(
+            Commands.runOnce(
+                () -> {
+                  if (DriverStation.isTeleopEnabled() && !driverController.b().getAsBoolean()) {
+                    fuelIntake.toggleIntake();
+                  }
+                }));
+    intakeReverseButton.whileTrue(
+        Commands.startEnd(fuelIntake::beginReverse, fuelIntake::endReverse, fuelIntake));
+
+    shootButton.whileTrue(
+        Commands.startEnd(shooterFeed::beginShooting, shooterFeed::endShooting, shooterFeed));
+    rawShootButton.onFalse(Commands.runOnce(shooterFeed::rearmShooting));
+    shooterReverseButton
+        .whileTrue(
+            Commands.startRun(
+                () -> shooterFeed.beginReverse(driverController.y().getAsBoolean()),
+                () -> shooterFeed.maintainReverse(driverController.y().getAsBoolean()),
+                shooterFeed)
+                .finallyDo(shooterFeed::endReverse));
+
+    teleopEnabled
+        .and(driverController.povUp())
+        .whileTrue(
+            Commands.startEnd(
+                shooterAngle::beginLoweringAngle, shooterAngle::stop, shooterAngle));
+    teleopEnabled
+        .and(driverController.povDown())
+        .whileTrue(
+            Commands.startEnd(
+                shooterAngle::beginRaisingAngle, shooterAngle::stop, shooterAngle));
 
     if (OperatorConstants.USE_GYRO_ASSISTED_DRIVE) {
-      driverController
-          .rightBumper()
+      teleopEnabled
+          .and(driverController.rightBumper())
           .whileTrue(
               new FaceTargetCommand(
                   drivetrain,
@@ -75,8 +132,8 @@ public class RobotContainer {
                       scaledAxis(
                           -driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond)));
 
-      driverController
-          .leftBumper()
+      teleopEnabled
+          .and(driverController.leftBumper())
           .whileTrue(
               new FaceTargetCommand(
                   drivetrain,
@@ -88,8 +145,8 @@ public class RobotContainer {
                       scaledAxis(
                           -driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond)));
 
-      driverController
-          .y()
+      teleopEnabled
+          .and(driverController.leftStick())
           .whileTrue(
               new FaceTargetCommand(
                   drivetrain,
@@ -136,6 +193,12 @@ public class RobotContainer {
         this::isGyroPrecisionSpinEnabled,
         this::driverControllerPov,
         pidTuningService);
+  }
+
+  public void stopFuelMechanisms() {
+    fuelIntake.stopAndReset();
+    shooterFeed.stopAndReset();
+    shooterAngle.stop();
   }
 
   private boolean isDriverDriveEnabled() {
