@@ -25,6 +25,7 @@ public class Robot extends TimedRobot {
   @Override
   public void autonomousInit() {
     cancelTestCommand();
+    robotContainer.stopFuelMechanisms();
     autonomousCommand = robotContainer.getAutonomousCommand();
     if (autonomousCommand != null) {
       CommandScheduler.getInstance().schedule(autonomousCommand);
@@ -34,6 +35,7 @@ public class Robot extends TimedRobot {
   @Override
   public void teleopInit() {
     cancelTestCommand();
+    robotContainer.stopFuelMechanisms();
     if (autonomousCommand != null) {
       autonomousCommand.cancel();
       autonomousCommand = null;
@@ -43,11 +45,13 @@ public class Robot extends TimedRobot {
   @Override
   public void disabledInit() {
     cancelTestCommand();
+    robotContainer.stopFuelMechanisms();
   }
 
   @Override
   public void testInit() {
     CommandScheduler.getInstance().cancelAll();
+    robotContainer.stopFuelMechanisms();
     testCommand = robotContainer.getTestModeCommand();
     if (testCommand != null) {
       CommandScheduler.getInstance().schedule(testCommand);

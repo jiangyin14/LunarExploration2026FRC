@@ -3,6 +3,7 @@ package frc.robot.constants;
 public final class CanIdConstants {
   /** Empty bus name means the roboRIO onboard CAN bus, shown as "rio" in Phoenix Tuner X. */
   public static final String SWERVE_CAN_BUS = "";
+  public static final String MECHANISM_CAN_BUS = "";
 
   public static final int PIGEON = 0;
 
@@ -14,6 +15,10 @@ public final class CanIdConstants {
   public static final int LB_FB = 6;
   public static final int RB_TURN = 7;
   public static final int RB_FB = 8;
+
+  public static final int SHOOTER_S1 = 11;
+  public static final int SHOOTER_S2 = 12;
+  public static final int SHOOTER_S3 = 13;
 
   public static final int LF_ENCODER = 1;
   public static final int RF_ENCODER = 2;
