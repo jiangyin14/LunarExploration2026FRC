@@ -8,11 +8,8 @@ public final class OperatorConstants {
   public static final boolean USE_GYRO_ASSISTED_DRIVE = false;
   public static final boolean USE_VISION_SUBSYSTEM = true;
   public static final boolean USE_VISION_POSE_FUSION = false;
-  public static final double DRIVE_RAMP_TIME_SECONDS = 2.5;
-  public static final double ROTATION_RAMP_TIME_SECONDS = 2.0;
-  public static final double TRANSLATION_DIRECTION_RAMP_RATE_RADIANS_PER_SECOND =
-      Math.toRadians(160.0);
-  public static final double TRANSLATION_DIRECTION_MIN_SPEED_METERS_PER_SECOND = 0.05;
+  public static final double DRIVE_RAMP_TIME_SECONDS = 1.0;
+  public static final double ROTATION_RAMP_TIME_SECONDS = 0.8;
   public static final double TEST_DRIVE_MAX_SPEED_METERS_PER_SECOND = 0.35;
   public static final double TEST_DRIVE_MAX_ANGULAR_RATE_RADIANS_PER_SECOND = 0.50;
   public static final double TEST_GYRO_SPIN_RATE_RADIANS_PER_SECOND = Math.toRadians(18.0);

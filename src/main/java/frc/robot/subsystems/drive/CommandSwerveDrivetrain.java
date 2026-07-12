@@ -107,10 +107,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       new SlewRateLimiter(
           TunerConstants.kMaxAngularRateRadiansPerSecond
               / OperatorConstants.ROTATION_RAMP_TIME_SECONDS);
-  private final TeleopTranslationSlewLimiter teleopTranslationSlewLimiter =
-      new TeleopTranslationSlewLimiter(
-          OperatorConstants.TRANSLATION_DIRECTION_RAMP_RATE_RADIANS_PER_SECOND,
-          OperatorConstants.TRANSLATION_DIRECTION_MIN_SPEED_METERS_PER_SECOND);
   private final PIDController gyroSpinHeadingController =
       new PIDController(
           OperatorConstants.TEST_GYRO_SPIN_HEADING_KP,
@@ -190,17 +186,17 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     return run(
             () -> {
               if (driveEnabledSupplier.getAsBoolean()) {
-                driveTeleopRobotRelative(
+                driveRobotRelative(
                     new ChassisSpeeds(
                         robotCentricXLimiter.calculate(velocityXSupplier.getAsDouble()),
                         robotCentricYLimiter.calculate(velocityYSupplier.getAsDouble()),
                         robotCentricOmegaLimiter.calculate(rotationalRateSupplier.getAsDouble())));
               } else {
-                resetTeleopDriveLimiters();
+                resetRobotCentricLimiters();
                 setIdleControl();
               }
             })
-        .withName("Safe Robot Centric Characterized Drive");
+        .withName("Safe Robot Centric Power Limited Drive");
   }
 
   public Command singleMotorTestCommand(BooleanSupplier driveEnabledSupplier) {
@@ -236,11 +232,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     robotCentricOmegaLimiter.reset(0.0);
   }
 
-  private void resetTeleopDriveLimiters() {
-    resetRobotCentricLimiters();
-    teleopTranslationSlewLimiter.reset();
-  }
-
   public void driveFieldRelative(
       double velocityXMetersPerSecond,
       double velocityYMetersPerSecond,
@@ -260,37 +251,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             .withRotationalRate(speeds.omegaRadiansPerSecond));
   }
 
-  private void driveTeleopRobotRelative(ChassisSpeeds requestedSpeeds) {
-    ChassisSpeeds bufferedSpeeds =
-        teleopTranslationSlewLimiter.calculate(
-            requestedSpeeds,
-            Timer.getFPGATimestamp(),
-            currentAverageSteerDirectionRadians(requestedSpeeds));
-    driveRobotRelative(bufferedSpeeds);
-  }
-
-  private double currentAverageSteerDirectionRadians(ChassisSpeeds requestedSpeeds) {
-    double requestedDirectionRadians =
-        Math.atan2(requestedSpeeds.vyMetersPerSecond, requestedSpeeds.vxMetersPerSecond);
-    double sumSin = 0.0;
-    double sumCos = 0.0;
-    for (int moduleIndex = 0; moduleIndex < getModules().length; moduleIndex++) {
-      double angleRadians =
-          readPositionRotations(getModule(moduleIndex).getSteerMotor()) * 2.0 * Math.PI;
-      sumSin += Math.sin(angleRadians);
-      sumCos += Math.cos(angleRadians);
-    }
-
-    if (Math.hypot(sumSin, sumCos) < 1.0) {
-      return requestedDirectionRadians;
-    }
-    return Math.atan2(sumSin, sumCos);
-  }
-
   public Command brakeCommand() {
     return run(
             () -> {
-              resetTeleopDriveLimiters();
+              resetRobotCentricLimiters();
               setControl(brakeRequest);
             })
         .withName("Brake");
@@ -331,7 +295,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     SmartDashboard.putNumber(SINGLE_MOTOR_APPLIED_VOLTS_KEY, 0.0);
     SmartDashboard.putString(
         TELEOP_DRIVE_MODE_KEY,
-        "FB Velocity closed-loop on Voltage output; Turn MotionMagicExpo with direction buffer");
+        "Robot-centric joystick drive with 1.0s/0.8s slew limit; no direction buffer");
     SmartDashboard.putBoolean(GYRO_SPIN_ACTIVE_KEY, false);
     SmartDashboard.putNumber(
         GYRO_SPIN_RATE_DEG_PER_SEC_KEY,
