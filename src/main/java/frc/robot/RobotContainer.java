@@ -14,12 +14,12 @@ import frc.robot.dashboard.DashboardTelemetry;
 import frc.robot.dashboard.DriverViewPublisher;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.CommandSwerveDrivetrain;
-import frc.robot.subsystems.fuel.FeedIO;
 import frc.robot.subsystems.fuel.FuelIntakeSubsystem;
-import frc.robot.subsystems.fuel.IntakeIO;
-import frc.robot.subsystems.fuel.ShooterAngleIO;
+import frc.robot.subsystems.fuel.PwmShooterAngleIO;
 import frc.robot.subsystems.fuel.ShooterAngleSubsystem;
 import frc.robot.subsystems.fuel.ShooterFeedSubsystem;
+import frc.robot.subsystems.fuel.TalonFxFeedIO;
+import frc.robot.subsystems.fuel.TalonFxIntakeIO;
 import frc.robot.subsystems.fuel.TalonFxShooterIO;
 import frc.robot.subsystems.vision.FieldTargets;
 import frc.robot.subsystems.vision.VisionMeasurement;
@@ -33,11 +33,12 @@ public class RobotContainer {
   private final SendableChooser<Command> autoChooser = new SendableChooser<>();
 
   private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
-  private final FuelIntakeSubsystem fuelIntake = new FuelIntakeSubsystem(new IntakeIO.Noop());
+  private final FuelIntakeSubsystem fuelIntake = new FuelIntakeSubsystem(new TalonFxIntakeIO());
   private final ShooterFeedSubsystem shooterFeed =
-      new ShooterFeedSubsystem(new TalonFxShooterIO(), new FeedIO.Noop());
+      new ShooterFeedSubsystem(
+          new TalonFxShooterIO(), new TalonFxFeedIO(), this::isDriverSafetyTriggerHeld);
   private final ShooterAngleSubsystem shooterAngle =
-      new ShooterAngleSubsystem(new ShooterAngleIO.Noop());
+      new ShooterAngleSubsystem(new PwmShooterAngleIO());
   private final DashboardTelemetry dashboardTelemetry = new DashboardTelemetry();
   private final SwervePidTuningService pidTuningService =
       new SwervePidTuningService(
@@ -74,9 +75,10 @@ public class RobotContainer {
 
   private void configureBindings() {
     Trigger teleopEnabled = new Trigger(DriverStation::isTeleopEnabled);
+    Trigger shooterSafetyEnabled = teleopEnabled.and(this::isDriverSafetyTriggerHeld);
     Trigger intakeReverseButton = teleopEnabled.and(driverController.b());
-    Trigger rawShootButton = teleopEnabled.and(driverController.y());
-    Trigger shooterReverseButton = teleopEnabled.and(driverController.a());
+    Trigger rawShootButton = shooterSafetyEnabled.and(driverController.y());
+    Trigger shooterReverseButton = shooterSafetyEnabled.and(driverController.a());
     Trigger shootButton =
         rawShootButton
             .and(driverController.a().negate())
@@ -98,7 +100,7 @@ public class RobotContainer {
 
     shootButton.whileTrue(
         Commands.startEnd(shooterFeed::beginShooting, shooterFeed::endShooting, shooterFeed));
-    rawShootButton.onFalse(Commands.runOnce(shooterFeed::rearmShooting));
+    rawShootButton.onFalse(Commands.runOnce(shooterFeed::emergencyStop, shooterFeed));
     shooterReverseButton
         .whileTrue(
             Commands.startRun(
@@ -107,16 +109,25 @@ public class RobotContainer {
                 shooterFeed)
                 .finallyDo(shooterFeed::endReverse));
 
-    teleopEnabled
+    shooterSafetyEnabled
         .and(driverController.povUp())
         .whileTrue(
             Commands.startEnd(
                 shooterAngle::beginLoweringAngle, shooterAngle::stop, shooterAngle));
-    teleopEnabled
+    shooterSafetyEnabled
         .and(driverController.povDown())
         .whileTrue(
             Commands.startEnd(
                 shooterAngle::beginRaisingAngle, shooterAngle::stop, shooterAngle));
+
+    shooterSafetyEnabled.onFalse(
+        Commands.runOnce(
+            () -> {
+              shooterFeed.emergencyStop();
+              shooterAngle.stop();
+            },
+            shooterFeed,
+            shooterAngle));
 
     if (OperatorConstants.USE_GYRO_ASSISTED_DRIVE) {
       teleopEnabled
@@ -203,7 +214,12 @@ public class RobotContainer {
 
   private boolean isDriverDriveEnabled() {
     return !OperatorConstants.REQUIRE_DRIVER_ENABLE_TRIGGER_FOR_DRIVE
-        || driverController.getRightTriggerAxis() >= OperatorConstants.DRIVER_ENABLE_TRIGGER_THRESHOLD;
+        || isDriverSafetyTriggerHeld();
+  }
+
+  private boolean isDriverSafetyTriggerHeld() {
+    return driverController.getRightTriggerAxis()
+        >= OperatorConstants.DRIVER_ENABLE_TRIGGER_THRESHOLD;
   }
 
   private boolean isGyroPrecisionSpinEnabled() {

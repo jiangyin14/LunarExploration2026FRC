@@ -12,6 +12,18 @@ public interface FeedIO {
     return false;
   }
 
-  /** Safe placeholder used until the feed motor and CAN ID are known. */
+  default double getHorizontalAppliedDutyCycle() {
+    return 0.0;
+  }
+
+  default double getVerticalAppliedDutyCycle() {
+    return 0.0;
+  }
+
+  default String getMotorModel() {
+    return "Unbound";
+  }
+
+  /** Safe placeholder for simulation or robots without feed hardware. */
   final class Noop implements FeedIO {}
 }

@@ -23,6 +23,10 @@ public interface ShooterIO {
     return 0.0;
   }
 
+  default String getMotorModel() {
+    return "Unbound";
+  }
+
   /** Safe placeholder for simulation or robots without shooter hardware. */
   final class Noop implements ShooterIO {}
 }

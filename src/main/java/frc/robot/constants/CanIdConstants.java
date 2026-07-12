@@ -16,9 +16,12 @@ public final class CanIdConstants {
   public static final int RB_TURN = 7;
   public static final int RB_FB = 8;
 
+  public static final int INTAKE = 10;
   public static final int SHOOTER_S1 = 11;
   public static final int SHOOTER_S2 = 12;
   public static final int SHOOTER_S3 = 13;
+  public static final int FEEDER_H = 21;
+  public static final int FEEDER_V = 22;
 
   public static final int LF_ENCODER = 1;
   public static final int RF_ENCODER = 2;
