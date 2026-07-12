@@ -53,6 +53,10 @@ public class ShooterAngleSubsystem extends SubsystemBase {
     SmartDashboard.putBoolean("Fuel/ShooterAngle/FullyExtended", inputs.fullyExtended);
     SmartDashboard.putBoolean("Fuel/ShooterAngle/FullyRetracted", inputs.fullyRetracted);
     SmartDashboard.putNumber("Fuel/ShooterAngle/Position", inputs.position);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/CommandedPosition", inputs.commandedPosition);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/CANcoderAbsoluteRotations", inputs.absolutePositionRotations);
   }
 
   private void setMotion(Motion newMotion) {

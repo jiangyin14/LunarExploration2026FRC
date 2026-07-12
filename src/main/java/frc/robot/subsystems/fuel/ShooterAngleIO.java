@@ -7,6 +7,8 @@ public interface ShooterAngleIO {
     public boolean fullyExtended;
     public boolean fullyRetracted;
     public double position = Double.NaN;
+    public double commandedPosition = Double.NaN;
+    public double absolutePositionRotations = Double.NaN;
   }
 
   default void updateInputs(Inputs inputs) {}

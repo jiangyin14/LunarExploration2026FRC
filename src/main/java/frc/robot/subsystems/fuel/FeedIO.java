@@ -6,6 +6,12 @@ public interface FeedIO {
 
   default void runReverse() {}
 
+  /** Runs only Feeder-H; Feeder-V must remain stopped. */
+  default void runHorizontalOnly(double dutyCycle) {}
+
+  /** Runs only Feeder-V; Feeder-H must remain stopped. */
+  default void runVerticalOnly(double dutyCycle) {}
+
   default void stop() {}
 
   default boolean isHardwareBound() {

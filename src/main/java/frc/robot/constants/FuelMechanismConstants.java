@@ -17,6 +17,10 @@ public final class FuelMechanismConstants {
 
   public static final double FEEDER_FORWARD_DUTY_CYCLE = 0.75;
   public static final double FEEDER_REVERSE_DUTY_CYCLE = -0.30;
+  public static final double FEEDER_H_JAM_CLEAR_DUTY_CYCLE = 0.30;
+  public static final double FEEDER_H_JAM_CLEAR_PERIOD_SECONDS = 1.0;
+  public static final double FEEDER_V_PULSE_DUTY_CYCLE = 0.50;
+  public static final double FEEDER_V_PULSE_SECONDS = 0.35;
   public static final double FEEDER_H_OUTPUT_SIGN = 1.0;
   public static final double FEEDER_V_OUTPUT_SIGN = -1.0;
   public static final double FEEDER_SUPPLY_CURRENT_LIMIT_AMPS = 20.0;
@@ -28,6 +32,12 @@ public final class FuelMechanismConstants {
   public static final int SHOOTER_ANGLE_MAX_PULSE_MICROSECONDS = 2000;
   public static final double SHOOTER_ANGLE_FULLY_RETRACTED_POSITION = 0.0;
   public static final double SHOOTER_ANGLE_FULLY_EXTENDED_POSITION = 1.0;
+  public static final double SHOOTER_ANGLE_INITIAL_POSITION = 0.0;
+  public static final double SHOOTER_ANGLE_JOG_RATE_PER_SECOND = 0.10;
+  public static final double SHOOTER_ANGLE_MAX_UPDATE_SECONDS = 0.05;
+  public static final double SHOOTER_ANGLE_ENDPOINT_TOLERANCE = 0.01;
+  public static final String SHOOTER_ANGLE_POSITION_PREFERENCE_KEY =
+      "Fuel/ShooterAngle/CommandedPosition";
 
   private FuelMechanismConstants() {}
 }
