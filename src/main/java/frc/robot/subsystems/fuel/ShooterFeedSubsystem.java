@@ -12,9 +12,11 @@ import java.util.function.DoubleSupplier;
 public class ShooterFeedSubsystem extends SubsystemBase {
   public enum Mode {
     STOPPED,
+    HORIZONTAL_JAM_CLEARING,
+    VERTICAL_FEED_PULSE,
+    MANUAL_FEEDING,
     SPINNING_UP,
-    SHOOTING,
-    REVERSING
+    SHOOTING
   }
 
   private final ShooterIO shooterIO;
@@ -22,8 +24,8 @@ public class ShooterFeedSubsystem extends SubsystemBase {
   private final BooleanSupplier safetyTriggerHeld;
   private final DoubleSupplier clockSeconds;
   private Mode mode = Mode.STOPPED;
-  private boolean shootingRequiresRearm;
   private double shootingStartTimeSeconds = Double.NaN;
+  private double horizontalJamClearStartTimeSeconds = Double.NaN;
 
   public ShooterFeedSubsystem(ShooterIO shooterIO, FeedIO feedIO) {
     this(shooterIO, feedIO, () -> true, Timer::getFPGATimestamp);
@@ -46,11 +48,8 @@ public class ShooterFeedSubsystem extends SubsystemBase {
     applyMode();
   }
 
-  /** Starts shooting unless a previous reverse operation still requires Y to be released. */
   public void beginShooting() {
-    if (shootingRequiresRearm) {
-      return;
-    }
+    resetHorizontalJamClearTimer();
     shootingStartTimeSeconds = clockSeconds.getAsDouble();
     setMode(Mode.SPINNING_UP);
   }
@@ -62,40 +61,46 @@ public class ShooterFeedSubsystem extends SubsystemBase {
     }
   }
 
-  /**
-   * Starts reverse. If Y is physically held, releasing A must not restart shooting until Y is
-   * released and pressed again.
-   */
-  public void beginReverse(boolean shootingButtonHeld) {
-    shootingRequiresRearm |= shootingButtonHeld;
+  public void beginManualFeed() {
     resetShootingTimer();
-    setMode(Mode.REVERSING);
+    resetHorizontalJamClearTimer();
+    setMode(Mode.MANUAL_FEEDING);
   }
 
-  /** Keeps A authoritative and notices if Y is pressed after reverse has already started. */
-  public void maintainReverse(boolean shootingButtonHeld) {
-    shootingRequiresRearm |= shootingButtonHeld;
-    if (mode != Mode.REVERSING) {
-      resetShootingTimer();
-      setMode(Mode.REVERSING);
-    }
-  }
-
-  public void endReverse() {
-    if (mode == Mode.REVERSING) {
-      resetShootingTimer();
+  public void endManualFeed() {
+    if (mode == Mode.MANUAL_FEEDING) {
       setMode(Mode.STOPPED);
     }
   }
 
-  /** Called on the falling edge of Y so the next press can start a fresh shooting cycle. */
-  public void rearmShooting() {
-    shootingRequiresRearm = false;
+  public void beginHorizontalJamClear() {
+    resetShootingTimer();
+    horizontalJamClearStartTimeSeconds = clockSeconds.getAsDouble();
+    setMode(Mode.HORIZONTAL_JAM_CLEARING);
+  }
+
+  public void endHorizontalJamClear() {
+    if (mode == Mode.HORIZONTAL_JAM_CLEARING) {
+      resetHorizontalJamClearTimer();
+      setMode(Mode.STOPPED);
+    }
+  }
+
+  public void beginVerticalFeedPulse() {
+    resetShootingTimer();
+    resetHorizontalJamClearTimer();
+    setMode(Mode.VERTICAL_FEED_PULSE);
+  }
+
+  public void endVerticalFeedPulse() {
+    if (mode == Mode.VERTICAL_FEED_PULSE) {
+      setMode(Mode.STOPPED);
+    }
   }
 
   public void stopAndReset() {
-    shootingRequiresRearm = false;
     resetShootingTimer();
+    resetHorizontalJamClearTimer();
     setMode(Mode.STOPPED);
   }
 
@@ -108,10 +113,6 @@ public class ShooterFeedSubsystem extends SubsystemBase {
     return mode;
   }
 
-  public boolean isShootingRearmRequired() {
-    return shootingRequiresRearm;
-  }
-
   public double getShootingSpinUpElapsedSeconds() {
     if (Double.isNaN(shootingStartTimeSeconds)) {
       return 0.0;
@@ -119,32 +120,55 @@ public class ShooterFeedSubsystem extends SubsystemBase {
     return Math.max(0.0, clockSeconds.getAsDouble() - shootingStartTimeSeconds);
   }
 
+  public double getHorizontalJamClearElapsedSeconds() {
+    if (Double.isNaN(horizontalJamClearStartTimeSeconds)) {
+      return 0.0;
+    }
+    return Math.max(0.0, clockSeconds.getAsDouble() - horizontalJamClearStartTimeSeconds);
+  }
+
   @Override
   public void periodic() {
-    boolean outputEnabled = DriverStation.isTeleopEnabled() && safetyTriggerHeld.getAsBoolean();
-    if (!outputEnabled
+    boolean teleopEnabled = DriverStation.isTeleopEnabled();
+    boolean rightSafetyRequired = mode != Mode.HORIZONTAL_JAM_CLEARING;
+    boolean outputEnabled =
+        teleopEnabled && (!rightSafetyRequired || safetyTriggerHeld.getAsBoolean());
+    if (!teleopEnabled
         && (mode != Mode.STOPPED
             || shooterIO.getAppliedDutyCycle() != 0.0
             || feedIO.getHorizontalAppliedDutyCycle() != 0.0
+            || feedIO.getVerticalAppliedDutyCycle() != 0.0)) {
+      emergencyStop();
+    } else if (!outputEnabled
+        && (mode != Mode.STOPPED
+            || shooterIO.getAppliedDutyCycle() != 0.0
             || feedIO.getVerticalAppliedDutyCycle() != 0.0)) {
       emergencyStop();
     }
 
     if (outputEnabled) {
       updateShootingSequence();
+      updateHorizontalJamClear();
     }
 
     shooterIO.updateOutputs();
 
     SmartDashboard.putString("Fuel/ShooterFeed/Mode", mode.name());
     SmartDashboard.putBoolean("Fuel/ShooterFeed/SafetyTriggerHeld", outputEnabled);
-    SmartDashboard.putBoolean("Fuel/ShooterFeed/YRearmRequired", shootingRequiresRearm);
     SmartDashboard.putNumber(
         "Fuel/ShooterFeed/FeedDelaySeconds",
         FuelMechanismConstants.SHOOTER_FEED_DELAY_SECONDS);
     SmartDashboard.putNumber(
         "Fuel/ShooterFeed/SpinUpElapsedSeconds", getShootingSpinUpElapsedSeconds());
     SmartDashboard.putBoolean("Fuel/ShooterFeed/FeedReady", mode == Mode.SHOOTING);
+    SmartDashboard.putBoolean(
+        "Fuel/Feed/HorizontalJamClearActive", mode == Mode.HORIZONTAL_JAM_CLEARING);
+    SmartDashboard.putString(
+        "Fuel/Feed/HorizontalJamClearPhase", horizontalJamClearPhase());
+    SmartDashboard.putNumber(
+        "Fuel/Feed/HorizontalJamClearElapsedSeconds", getHorizontalJamClearElapsedSeconds());
+    SmartDashboard.putBoolean(
+        "Fuel/Feed/VerticalPulseActive", mode == Mode.VERTICAL_FEED_PULSE);
     SmartDashboard.putBoolean("Fuel/Shooter/HardwareBound", shooterIO.isHardwareBound());
     SmartDashboard.putString("Fuel/Shooter/MotorModel", shooterIO.getMotorModel());
     SmartDashboard.putNumber("Fuel/Shooter/TargetDutyCycle", shooterIO.getTargetDutyCycle());
@@ -172,12 +196,49 @@ public class ShooterFeedSubsystem extends SubsystemBase {
     }
   }
 
+  void updateHorizontalJamClear() {
+    if (mode != Mode.HORIZONTAL_JAM_CLEARING) {
+      return;
+    }
+    double periodSeconds = FuelMechanismConstants.FEEDER_H_JAM_CLEAR_PERIOD_SECONDS;
+    double cyclePosition = getHorizontalJamClearElapsedSeconds() % periodSeconds;
+    double direction = cyclePosition < periodSeconds / 2.0 ? 1.0 : -1.0;
+    feedIO.runHorizontalOnly(
+        direction * FuelMechanismConstants.FEEDER_H_JAM_CLEAR_DUTY_CYCLE);
+  }
+
   private void resetShootingTimer() {
     shootingStartTimeSeconds = Double.NaN;
   }
 
+  private void resetHorizontalJamClearTimer() {
+    horizontalJamClearStartTimeSeconds = Double.NaN;
+  }
+
+  private String horizontalJamClearPhase() {
+    if (mode != Mode.HORIZONTAL_JAM_CLEARING) {
+      return "STOPPED";
+    }
+    double periodSeconds = FuelMechanismConstants.FEEDER_H_JAM_CLEAR_PERIOD_SECONDS;
+    return getHorizontalJamClearElapsedSeconds() % periodSeconds < periodSeconds / 2.0
+        ? "FORWARD"
+        : "REVERSE";
+  }
+
   private void applyMode() {
     switch (mode) {
+      case HORIZONTAL_JAM_CLEARING -> {
+        shooterIO.stop();
+        feedIO.runHorizontalOnly(FuelMechanismConstants.FEEDER_H_JAM_CLEAR_DUTY_CYCLE);
+      }
+      case VERTICAL_FEED_PULSE -> {
+        shooterIO.stop();
+        feedIO.runVerticalOnly(FuelMechanismConstants.FEEDER_V_PULSE_DUTY_CYCLE);
+      }
+      case MANUAL_FEEDING -> {
+        shooterIO.stop();
+        feedIO.runForward();
+      }
       case SPINNING_UP -> {
         shooterIO.runForward();
         feedIO.stop();
@@ -185,10 +246,6 @@ public class ShooterFeedSubsystem extends SubsystemBase {
       case SHOOTING -> {
         shooterIO.runForward();
         feedIO.runForward();
-      }
-      case REVERSING -> {
-        shooterIO.runReverse();
-        feedIO.runReverse();
       }
       case STOPPED -> {
         shooterIO.stop();

@@ -51,6 +51,18 @@ public final class TalonFxFeedIO implements FeedIO {
   }
 
   @Override
+  public void runHorizontalOnly(double dutyCycle) {
+    setHorizontalOutput(dutyCycle);
+    setVerticalOutput(0.0);
+  }
+
+  @Override
+  public void runVerticalOnly(double dutyCycle) {
+    setHorizontalOutput(0.0);
+    setVerticalOutput(dutyCycle);
+  }
+
+  @Override
   public void stop() {
     setOutputs(0.0);
   }
@@ -76,10 +88,18 @@ public final class TalonFxFeedIO implements FeedIO {
   }
 
   private void setOutputs(double requestedDutyCycle) {
+    setHorizontalOutput(requestedDutyCycle);
+    setVerticalOutput(requestedDutyCycle);
+  }
+
+  private void setHorizontalOutput(double requestedDutyCycle) {
     horizontalAppliedDutyCycle =
         requestedDutyCycle * FuelMechanismConstants.FEEDER_H_OUTPUT_SIGN;
-    verticalAppliedDutyCycle = requestedDutyCycle * FuelMechanismConstants.FEEDER_V_OUTPUT_SIGN;
     horizontalMotor.setControl(horizontalRequest.withOutput(horizontalAppliedDutyCycle));
+  }
+
+  private void setVerticalOutput(double requestedDutyCycle) {
+    verticalAppliedDutyCycle = requestedDutyCycle * FuelMechanismConstants.FEEDER_V_OUTPUT_SIGN;
     verticalMotor.setControl(verticalRequest.withOutput(verticalAppliedDutyCycle));
   }
 
