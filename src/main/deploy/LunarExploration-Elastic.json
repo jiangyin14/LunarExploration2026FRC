@@ -28,24 +28,24 @@
             }
           },
           {
-            "title": "PhotonVision-CV1 Driver View",
+            "title": "roboRIO USB Driver View",
             "x": 640.0,
             "y": 0.0,
-            "width": 800.0,
-            "height": 400.0,
+            "width": 480.0,
+            "height": 720.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/PhotonVision-CV1-Elastic",
+              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
               "period": 0.06,
-              "fps": 20,
+              "fps": 30,
               "compression": 30,
-              "resolution": [960, 540],
-              "rotation_turns": 0
+              "resolution": [320, 240],
+              "rotation_turns": 1
             }
           },
           {
             "title": "Speed mps",
-            "x": 1440.0,
+            "x": 1120.0,
             "y": 0.0,
             "width": 240.0,
             "height": 160.0,
@@ -57,7 +57,7 @@
           },
           {
             "title": "Match Time",
-            "x": 1680.0,
+            "x": 1360.0,
             "y": 0.0,
             "width": 240.0,
             "height": 160.0,
@@ -72,9 +72,9 @@
           },
           {
             "title": "Battery V",
-            "x": 1440.0,
-            "y": 160.0,
-            "width": 240.0,
+            "x": 1600.0,
+            "y": 0.0,
+            "width": 320.0,
             "height": 160.0,
             "type": "Large Text Display",
             "properties": {
@@ -84,7 +84,7 @@
           },
           {
             "title": "Alliance",
-            "x": 1680.0,
+            "x": 1120.0,
             "y": 160.0,
             "width": 240.0,
             "height": 160.0,
@@ -96,10 +96,10 @@
           },
           {
             "title": "Mode",
-            "x": 1440.0,
-            "y": 320.0,
+            "x": 1360.0,
+            "y": 160.0,
             "width": 240.0,
-            "height": 240.0,
+            "height": 160.0,
             "type": "Large Text Display",
             "properties": {
               "topic": "/SmartDashboard/Elastic/Robot/Mode",
@@ -108,10 +108,10 @@
           },
           {
             "title": "Right Trigger",
-            "x": 1680.0,
-            "y": 320.0,
-            "width": 240.0,
-            "height": 240.0,
+            "x": 1600.0,
+            "y": 160.0,
+            "width": 320.0,
+            "height": 160.0,
             "type": "Boolean Box",
             "properties": {
               "topic": "/SmartDashboard/Elastic/Drive/RightTriggerEnable",
@@ -136,8 +136,8 @@
           },
           {
             "title": "Robot Alerts",
-            "x": 640.0,
-            "y": 400.0,
+            "x": 1120.0,
+            "y": 320.0,
             "width": 800.0,
             "height": 160.0,
             "type": "Alerts",
@@ -196,8 +196,8 @@
           },
           {
             "title": "Auto Chooser",
-            "x": 480.0,
-            "y": 560.0,
+            "x": 1120.0,
+            "y": 480.0,
             "width": 400.0,
             "height": 160.0,
             "type": "ComboBox Chooser",
@@ -209,8 +209,8 @@
           },
           {
             "title": "USB Order 2",
-            "x": 880.0,
-            "y": 560.0,
+            "x": 1520.0,
+            "y": 480.0,
             "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
@@ -222,9 +222,9 @@
           },
           {
             "title": "PID Tuner URL",
-            "x": 1280.0,
-            "y": 560.0,
-            "width": 320.0,
+            "x": 1120.0,
+            "y": 640.0,
+            "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
@@ -234,14 +234,14 @@
             }
           },
           {
-            "title": "CV1 Stream URL",
-            "x": 1600.0,
-            "y": 560.0,
-            "width": 320.0,
+            "title": "Rio USB Stream URL",
+            "x": 1520.0,
+            "y": 640.0,
+            "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
+              "topic": "/SmartDashboard/Elastic/Links/RioUsbDriverView",
               "period": 0.2,
               "show_submit_button": false
             }
@@ -306,8 +306,8 @@
           },
           {
             "title": "All PV NT4",
-            "x": 1120.0,
-            "y": 720.0,
+            "x": 480.0,
+            "y": 560.0,
             "width": 160.0,
             "height": 160.0,
             "type": "Boolean Box",
@@ -494,9 +494,9 @@
           },
           {
             "title": "USB 0",
-            "x": 0.0,
+            "x": 1120.0,
             "y": 320.0,
-            "width": 480.0,
+            "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
@@ -507,9 +507,9 @@
           },
           {
             "title": "USB 1",
-            "x": 480.0,
+            "x": 1520.0,
             "y": 320.0,
-            "width": 480.0,
+            "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
@@ -520,9 +520,9 @@
           },
           {
             "title": "USB 2 Driver Controller",
-            "x": 960.0,
-            "y": 320.0,
-            "width": 480.0,
+            "x": 1120.0,
+            "y": 480.0,
+            "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
@@ -533,9 +533,9 @@
           },
           {
             "title": "PID Tuner URL",
-            "x": 1440.0,
-            "y": 320.0,
-            "width": 480.0,
+            "x": 1520.0,
+            "y": 480.0,
+            "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
@@ -546,10 +546,10 @@
           },
           {
             "title": "Map",
-            "x": 0.0,
-            "y": 480.0,
+            "x": 480.0,
+            "y": 320.0,
             "width": 640.0,
-            "height": 240.0,
+            "height": 400.0,
             "type": "Field",
             "properties": {
               "topic": "/SmartDashboard/Elastic/Field",
@@ -566,30 +566,30 @@
             }
           },
           {
-            "title": "PhotonVision-CV1 Driver View",
-            "x": 640.0,
-            "y": 480.0,
-            "width": 800.0,
-            "height": 240.0,
+            "title": "roboRIO USB Driver View",
+            "x": 0.0,
+            "y": 320.0,
+            "width": 480.0,
+            "height": 560.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/PhotonVision-CV1-Elastic",
+              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
               "period": 0.06,
-              "fps": 20,
+              "fps": 30,
               "compression": 30,
-              "resolution": [960, 540],
-              "rotation_turns": 0
+              "resolution": [320, 240],
+              "rotation_turns": 1
             }
           },
           {
-            "title": "CV1 Stream URL",
-            "x": 1440.0,
-            "y": 480.0,
-            "width": 480.0,
-            "height": 240.0,
+            "title": "Rio USB Stream URL",
+            "x": 1120.0,
+            "y": 640.0,
+            "width": 800.0,
+            "height": 160.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
+              "topic": "/SmartDashboard/Elastic/Links/RioUsbDriverView",
               "period": 0.2,
               "show_submit_button": false
             }
@@ -597,7 +597,7 @@
           {
             "title": "CV1 NT4",
             "x": 0.0,
-            "y": 720.0,
+            "y": 880.0,
             "width": 160.0,
             "height": 160.0,
             "type": "Boolean Box",
@@ -613,7 +613,7 @@
           {
             "title": "CV2 NT4",
             "x": 160.0,
-            "y": 720.0,
+            "y": 880.0,
             "width": 160.0,
             "height": 160.0,
             "type": "Boolean Box",
@@ -629,7 +629,7 @@
           {
             "title": "CV1 PV URL",
             "x": 320.0,
-            "y": 720.0,
+            "y": 880.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Text Display",
@@ -642,7 +642,7 @@
           {
             "title": "CV2 PV URL",
             "x": 800.0,
-            "y": 720.0,
+            "y": 880.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Text Display",
@@ -655,7 +655,7 @@
           {
             "title": "All PV NT4",
             "x": 1280.0,
-            "y": 720.0,
+            "y": 880.0,
             "width": 160.0,
             "height": 160.0,
             "type": "Boolean Box",
@@ -677,24 +677,24 @@
         "layouts": [],
         "containers": [
           {
-            "title": "PhotonVision-CV1 Driver View",
+            "title": "roboRIO USB Driver View",
             "x": 0.0,
             "y": 0.0,
-            "width": 960.0,
-            "height": 480.0,
+            "width": 480.0,
+            "height": 720.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/PhotonVision-CV1-Elastic",
+              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
               "period": 0.06,
-              "fps": 20,
+              "fps": 30,
               "compression": 30,
-              "resolution": [960, 540],
-              "rotation_turns": 0
+              "resolution": [320, 240],
+              "rotation_turns": 1
             }
           },
           {
             "title": "Map",
-            "x": 960.0,
+            "x": 480.0,
             "y": 0.0,
             "width": 480.0,
             "height": 480.0,
@@ -715,7 +715,7 @@
           },
           {
             "title": "Speed",
-            "x": 1440.0,
+            "x": 960.0,
             "y": 0.0,
             "width": 240.0,
             "height": 160.0,
@@ -732,7 +732,7 @@
           },
           {
             "title": "Omega",
-            "x": 1680.0,
+            "x": 1200.0,
             "y": 0.0,
             "width": 240.0,
             "height": 160.0,
@@ -750,7 +750,7 @@
           {
             "title": "Heading",
             "x": 1440.0,
-            "y": 160.0,
+            "y": 0.0,
             "width": 240.0,
             "height": 160.0,
             "type": "Large Text Display",
@@ -762,7 +762,7 @@
           {
             "title": "Battery V",
             "x": 1680.0,
-            "y": 160.0,
+            "y": 0.0,
             "width": 240.0,
             "height": 160.0,
             "type": "Large Text Display",
@@ -773,8 +773,8 @@
           },
           {
             "title": "Right Trigger",
-            "x": 1440.0,
-            "y": 320.0,
+            "x": 960.0,
+            "y": 160.0,
             "width": 240.0,
             "height": 160.0,
             "type": "Boolean Box",
@@ -789,8 +789,8 @@
           },
           {
             "title": "Mode",
-            "x": 1680.0,
-            "y": 320.0,
+            "x": 1200.0,
+            "y": 160.0,
             "width": 240.0,
             "height": 160.0,
             "type": "Large Text Display",
@@ -801,7 +801,7 @@
           },
           {
             "title": "Single Motor Selected",
-            "x": 0.0,
+            "x": 960.0,
             "y": 480.0,
             "width": 400.0,
             "height": 160.0,
@@ -814,7 +814,7 @@
           },
           {
             "title": "Single Motor Active",
-            "x": 400.0,
+            "x": 1360.0,
             "y": 480.0,
             "width": 320.0,
             "height": 160.0,
@@ -827,9 +827,9 @@
           },
           {
             "title": "Applied Volts",
-            "x": 720.0,
+            "x": 1680.0,
             "y": 480.0,
-            "width": 160.0,
+            "width": 240.0,
             "height": 160.0,
             "type": "Large Text Display",
             "properties": {
@@ -839,9 +839,9 @@
           },
           {
             "title": "Max Volts",
-            "x": 880.0,
-            "y": 480.0,
-            "width": 160.0,
+            "x": 960.0,
+            "y": 320.0,
+            "width": 240.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
@@ -852,8 +852,8 @@
           },
           {
             "title": "Enable Single Motor",
-            "x": 1040.0,
-            "y": 480.0,
+            "x": 1200.0,
+            "y": 320.0,
             "width": 160.0,
             "height": 160.0,
             "type": "Toggle Button",
@@ -864,10 +864,10 @@
           },
           {
             "title": "Robot Alerts",
-            "x": 1200.0,
-            "y": 480.0,
-            "width": 720.0,
-            "height": 160.0,
+            "x": 1440.0,
+            "y": 160.0,
+            "width": 480.0,
+            "height": 320.0,
             "type": "Alerts",
             "properties": {
               "topic": "/SmartDashboard/Elastic/Alerts",
@@ -877,7 +877,7 @@
           {
             "title": "Scheduler",
             "x": 0.0,
-            "y": 640.0,
+            "y": 720.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Scheduler",
@@ -889,7 +889,7 @@
           {
             "title": "PID Tuner URL",
             "x": 480.0,
-            "y": 640.0,
+            "y": 720.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Text Display",
@@ -900,14 +900,14 @@
             }
           },
           {
-            "title": "CV1 Stream URL",
+            "title": "Rio USB Stream URL",
             "x": 960.0,
-            "y": 640.0,
+            "y": 720.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
+              "topic": "/SmartDashboard/Elastic/Links/RioUsbDriverView",
               "period": 0.2,
               "show_submit_button": false
             }
@@ -915,7 +915,7 @@
           {
             "title": "USB Order 2",
             "x": 1440.0,
-            "y": 640.0,
+            "y": 720.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Text Display",
@@ -928,7 +928,7 @@
           {
             "title": "CV1 NT4",
             "x": 0.0,
-            "y": 800.0,
+            "y": 880.0,
             "width": 160.0,
             "height": 160.0,
             "type": "Boolean Box",
@@ -944,7 +944,7 @@
           {
             "title": "CV2 NT4",
             "x": 160.0,
-            "y": 800.0,
+            "y": 880.0,
             "width": 160.0,
             "height": 160.0,
             "type": "Boolean Box",
@@ -960,7 +960,7 @@
           {
             "title": "All PV NT4",
             "x": 320.0,
-            "y": 800.0,
+            "y": 880.0,
             "width": 160.0,
             "height": 160.0,
             "type": "Boolean Box",
@@ -976,7 +976,7 @@
           {
             "title": "CV1 NT4 Remote",
             "x": 480.0,
-            "y": 800.0,
+            "y": 880.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Text Display",
@@ -989,7 +989,7 @@
           {
             "title": "CV2 NT4 Remote",
             "x": 960.0,
-            "y": 800.0,
+            "y": 880.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Text Display",
@@ -1002,7 +1002,7 @@
           {
             "title": "CV1 NT4 IP",
             "x": 1440.0,
-            "y": 800.0,
+            "y": 880.0,
             "width": 240.0,
             "height": 160.0,
             "type": "Text Display",
@@ -1015,7 +1015,7 @@
           {
             "title": "CV2 NT4 IP",
             "x": 1680.0,
-            "y": 800.0,
+            "y": 880.0,
             "width": 240.0,
             "height": 160.0,
             "type": "Text Display",
