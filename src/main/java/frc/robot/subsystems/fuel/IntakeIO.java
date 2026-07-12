@@ -12,6 +12,14 @@ public interface IntakeIO {
     return false;
   }
 
-  /** Safe placeholder used until the intake motor and CAN ID are known. */
+  default double getAppliedDutyCycle() {
+    return 0.0;
+  }
+
+  default String getMotorModel() {
+    return "Unbound";
+  }
+
+  /** Safe placeholder for simulation or robots without intake hardware. */
   final class Noop implements IntakeIO {}
 }

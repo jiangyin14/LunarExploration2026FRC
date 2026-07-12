@@ -65,6 +65,8 @@ public class FuelIntakeSubsystem extends SubsystemBase {
     SmartDashboard.putBoolean("Fuel/Intake/Latched", intakeLatched);
     SmartDashboard.putBoolean("Fuel/Intake/ReverseOverride", reversing);
     SmartDashboard.putBoolean("Fuel/Intake/HardwareBound", io.isHardwareBound());
+    SmartDashboard.putString("Fuel/Intake/MotorModel", io.getMotorModel());
+    SmartDashboard.putNumber("Fuel/Intake/AppliedDutyCycle", io.getAppliedDutyCycle());
   }
 
   private void updateMode() {

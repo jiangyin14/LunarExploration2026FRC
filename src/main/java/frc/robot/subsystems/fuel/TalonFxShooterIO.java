@@ -96,6 +96,11 @@ public final class TalonFxShooterIO implements ShooterIO {
     return appliedDutyCycle;
   }
 
+  @Override
+  public String getMotorModel() {
+    return "Kraken X60";
+  }
+
   private static void applyConfiguration(
       String motorName, TalonFX motor, TalonFXConfiguration configuration) {
     StatusCode status = motor.getConfigurator().apply(configuration);
