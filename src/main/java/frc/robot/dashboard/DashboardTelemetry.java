@@ -27,10 +27,10 @@ public final class DashboardTelemetry {
     SmartDashboard.putData("Elastic/Field", field);
     SmartDashboard.putNumber("Elastic/Robot/Team", TEAM_NUMBER);
     SmartDashboard.putString("Elastic/Links/PidTuner", PID_TUNER_URL);
-    SmartDashboard.putString("Elastic/Links/CV1DriverView", DriverViewPublisher.CV1_STREAM_URL);
+    SmartDashboard.putString("Elastic/Links/RioUsbDriverView", DriverViewPublisher.RIO_USB_STREAM_URL);
     SmartDashboard.putString("Elastic/Links/CV1PhotonVision", VisionConstants.CV1_WEB_URL);
     SmartDashboard.putString("Elastic/Links/CV2PhotonVision", VisionConstants.CV2_WEB_URL);
-    SmartDashboard.putBoolean("Elastic/Vision/CV1DriverViewReady", true);
+    SmartDashboard.putBoolean("Elastic/Vision/RioUsbDriverViewReady", false);
     SmartDashboard.putBoolean("Elastic/Robot/RobotCode", true);
     SmartDashboard.putString("Elastic/USB/DriverPort", "USB 2");
     publishVisionCoprocessorStaticMetadata();
@@ -70,6 +70,7 @@ public final class DashboardTelemetry {
     SmartDashboard.putNumber("Elastic/Pose/HeadingDeg", pose.getRotation().getDegrees());
 
     publishJoystickSummary(joystickReady);
+    DriverViewPublisher.updateDashboard();
     publishVisionCoprocessorNtStatus(NetworkTableInstance.getDefault().getConnections());
     publishAlerts(dsAttached, joystickReady, rightTriggerEnabled, batteryVoltage);
   }
@@ -196,7 +197,10 @@ public final class DashboardTelemetry {
     if (!DriverStation.isFMSAttached()) {
       infos.add("FMS not attached");
     }
-    infos.add("CV1 Driver View: " + DriverViewPublisher.CV1_STREAM_URL);
+    if (!DriverViewPublisher.isRioUsbDriverViewReady()) {
+      warnings.add("roboRIO USB driver view is not connected");
+    }
+    infos.add("roboRIO USB Driver View: " + DriverViewPublisher.RIO_USB_STREAM_URL);
     infos.add("CV1 PhotonVision: " + VisionConstants.CV1_WEB_URL);
     infos.add("CV2 PhotonVision: " + VisionConstants.CV2_WEB_URL);
     infos.add("PID tuner: " + PID_TUNER_URL);
