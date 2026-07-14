@@ -79,7 +79,7 @@ public class RobotContainer {
 
   private void configureDefaultCommands() {
     drivetrain.setDefaultCommand(
-        drivetrain.safeRobotCentricDriveCommand(
+        drivetrain.safeStartupFieldCentricDriveCommand(
             () -> scaledAxis(-driverController.getLeftY(), TunerConstants.kMaxSpeedMetersPerSecond),
             () -> scaledAxis(-driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond),
             () ->
