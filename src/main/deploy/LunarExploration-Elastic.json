@@ -1024,6 +1024,119 @@
               "period": 0.2,
               "show_submit_button": false
             }
+          },
+          {
+            "title": "Shooter Encoder Delta Deg",
+            "x": 0.0,
+            "y": 1040.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/CANcoderDeltaFromMinimumDegrees",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Shooter Encoder Position Rot",
+            "x": 400.0,
+            "y": 1040.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/CANcoderNormalizedRotations",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Shooter Angle Minimum Rot",
+            "x": 720.0,
+            "y": 1040.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/MinimumAbsoluteRotations",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Shooter Angle Calibration",
+            "x": 1040.0,
+            "y": 1040.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/CalibrationStatus",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Set Current As Minimum (0%)",
+            "x": 1440.0,
+            "y": 1040.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Command",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/SetCurrentAsMinimum",
+              "period": 0.1,
+              "show_type": false,
+              "maximize_button_space": true
+            }
+          },
+          {
+            "title": "Shooter Measured Position %",
+            "x": 0.0,
+            "y": 1200.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/MeasuredPositionPercent",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Shooter Encoder Travel Deg",
+            "x": 480.0,
+            "y": 1200.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/CalibrationSpanDegrees",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Shooter Angle Maximum Rot",
+            "x": 960.0,
+            "y": 1200.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/MaximumAbsoluteRotations",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Set Current As Maximum (98%)",
+            "x": 1440.0,
+            "y": 1200.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Command",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/ShooterAngle/SetCurrentAsMaximum",
+              "period": 0.1,
+              "show_type": false,
+              "maximize_button_space": true
+            }
           }
         ]
       }
