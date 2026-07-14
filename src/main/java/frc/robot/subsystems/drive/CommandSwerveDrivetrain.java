@@ -5,6 +5,7 @@ import static edu.wpi.first.units.Units.Rotations;
 import static edu.wpi.first.units.Units.RotationsPerSecond;
 import static edu.wpi.first.units.Units.Volts;
 
+import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.controls.PositionVoltage;
 import com.ctre.phoenix6.controls.VelocityVoltage;
@@ -15,6 +16,7 @@ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveModule.SteerRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
+import com.ctre.phoenix6.swerve.SwerveRequest.ForwardPerspectiveValue;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
@@ -33,6 +35,7 @@ import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Subsystem;
+import edu.wpi.first.units.measure.Angle;
 import frc.robot.constants.OperatorConstants;
 import frc.robot.generated.TunerConstants;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
@@ -56,6 +59,15 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private static final String SINGLE_MOTOR_APPLIED_VOLTS_KEY = "Drive/SingleMotor/AppliedVolts";
   private static final String SINGLE_MOTOR_MAX_VOLTS_KEY = "Drive/SingleMotor/MaxAbsVolts";
   private static final String TELEOP_DRIVE_MODE_KEY = "Drive/Teleop/DriveMode";
+  private static final String STARTUP_FORWARD_CAPTURED_KEY =
+      "Drive/Teleop/StartupForwardCaptured";
+  private static final String PIGEON_HEALTHY_KEY = "Drive/Teleop/PigeonHealthy";
+  private static final String PIGEON_RAW_YAW_DEG_KEY = "Drive/Teleop/PigeonRawYawDeg";
+  private static final String STARTUP_FORWARD_FIELD_DEG_KEY =
+      "Drive/Teleop/StartupForwardFieldDeg";
+  private static final String STARTUP_RELATIVE_HEADING_DEG_KEY =
+      "Drive/Teleop/StartupRelativeHeadingDeg";
+  private static final String GYRO_FAULT_LATCHED_KEY = "Drive/Teleop/GyroFaultLatched";
   private static final String GYRO_SPIN_ACTIVE_KEY = "Drive/Test/GyroSpinActive";
   private static final String GYRO_SPIN_RATE_DEG_PER_SEC_KEY = "Drive/Test/GyroSpinRateDegPerSec";
   private static final String GYRO_SPIN_TARGET_DEG_KEY = "Drive/Test/GyroSpinTargetDeg";
@@ -68,13 +80,15 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private static final String GYRO_PIGEON_X_OFFSET_KEY = "Drive/Test/GyroPigeonXOffsetMeters";
   private static final String GYRO_PIGEON_Y_OFFSET_KEY = "Drive/Test/GyroPigeonYOffsetMeters";
   private static final Translation2d ROBOT_CENTER = new Translation2d();
+  private static final double PIGEON_SIGNAL_TIMEOUT_SECONDS = 0.100;
   private static final DriveRequestType TELEOP_DRIVE_REQUEST_TYPE = DriveRequestType.Velocity;
   private static final SteerRequestType TELEOP_STEER_REQUEST_TYPE = SteerRequestType.MotionMagicExpo;
 
   private final SwerveRequest.FieldCentric fieldCentricRequest =
       new SwerveRequest.FieldCentric()
           .withDriveRequestType(TELEOP_DRIVE_REQUEST_TYPE)
-          .withSteerRequestType(TELEOP_STEER_REQUEST_TYPE);
+          .withSteerRequestType(TELEOP_STEER_REQUEST_TYPE)
+          .withForwardPerspective(ForwardPerspectiveValue.OperatorPerspective);
   private final SwerveRequest.RobotCentric robotCentricRequest =
       new SwerveRequest.RobotCentric()
           .withDriveRequestType(TELEOP_DRIVE_REQUEST_TYPE)
@@ -97,16 +111,19 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private final EnumMap<TuningMotorTarget, Long> lastAppliedTuningGainsVersions =
       new EnumMap<>(TuningMotorTarget.class);
   private final double[] tuningSteerHoldPositionsRotations = new double[4];
-  private final SlewRateLimiter robotCentricXLimiter =
+  private final SlewRateLimiter teleopXLimiter =
       new SlewRateLimiter(
           TunerConstants.kMaxSpeedMetersPerSecond / OperatorConstants.DRIVE_RAMP_TIME_SECONDS);
-  private final SlewRateLimiter robotCentricYLimiter =
+  private final SlewRateLimiter teleopYLimiter =
       new SlewRateLimiter(
           TunerConstants.kMaxSpeedMetersPerSecond / OperatorConstants.DRIVE_RAMP_TIME_SECONDS);
-  private final SlewRateLimiter robotCentricOmegaLimiter =
+  private final SlewRateLimiter teleopOmegaLimiter =
       new SlewRateLimiter(
           TunerConstants.kMaxAngularRateRadiansPerSecond
               / OperatorConstants.ROTATION_RAMP_TIME_SECONDS);
+  private final StartupFieldControlState startupFieldControlState =
+      new StartupFieldControlState(PIGEON_SIGNAL_TIMEOUT_SECONDS);
+  private final StatusSignal<Angle> pigeonYawSignal;
   private final PIDController gyroSpinHeadingController =
       new PIDController(
           OperatorConstants.TEST_GYRO_SPIN_HEADING_KP,
@@ -115,7 +132,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
   private Notifier simNotifier;
   private double lastSimTimeSeconds;
-  private boolean hasAppliedOperatorPerspective;
+  private double pigeonRawYawDegrees;
   private boolean webPidTuningActive;
   private boolean gyroPrecisionSpinActive;
   private double gyroSpinStartTimeSeconds;
@@ -124,6 +141,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   public CommandSwerveDrivetrain(
       SwerveDrivetrainConstants drivetrainConstants, SwerveModuleConstants<?, ?, ?>... modules) {
     super(drivetrainConstants, modules);
+    pigeonYawSignal = getPigeon2().getYaw(false).clone();
     gyroSpinHeadingController.enableContinuousInput(-Math.PI, Math.PI);
     gyroSpinHeadingController.setTolerance(Math.toRadians(1.0));
     configureSingleMotorDashboard();
@@ -178,6 +196,27 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         .withName("Safe Field Centric Drive");
   }
 
+  public Command safeStartupFieldCentricDriveCommand(
+      DoubleSupplier velocityXSupplier,
+      DoubleSupplier velocityYSupplier,
+      DoubleSupplier rotationalRateSupplier,
+      BooleanSupplier driveEnabledSupplier) {
+    return run(
+            () -> {
+              boolean safetyTriggerHeld = driveEnabledSupplier.getAsBoolean();
+              if (startupFieldControlState.allowDrive(safetyTriggerHeld)) {
+                driveFieldRelative(
+                    teleopXLimiter.calculate(velocityXSupplier.getAsDouble()),
+                    teleopYLimiter.calculate(velocityYSupplier.getAsDouble()),
+                    teleopOmegaLimiter.calculate(rotationalRateSupplier.getAsDouble()));
+              } else {
+                resetTeleopLimiters();
+                setIdleControl();
+              }
+            })
+        .withName("Safe Startup-Relative Field Centric Drive");
+  }
+
   public Command safeRobotCentricDriveCommand(
       DoubleSupplier velocityXSupplier,
       DoubleSupplier velocityYSupplier,
@@ -188,11 +227,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
               if (driveEnabledSupplier.getAsBoolean()) {
                 driveRobotRelative(
                     new ChassisSpeeds(
-                        robotCentricXLimiter.calculate(velocityXSupplier.getAsDouble()),
-                        robotCentricYLimiter.calculate(velocityYSupplier.getAsDouble()),
-                        robotCentricOmegaLimiter.calculate(rotationalRateSupplier.getAsDouble())));
+                        teleopXLimiter.calculate(velocityXSupplier.getAsDouble()),
+                        teleopYLimiter.calculate(velocityYSupplier.getAsDouble()),
+                        teleopOmegaLimiter.calculate(rotationalRateSupplier.getAsDouble())));
               } else {
-                resetRobotCentricLimiters();
+                resetTeleopLimiters();
                 setIdleControl();
               }
             })
@@ -226,10 +265,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     setControl(idleRequest);
   }
 
-  private void resetRobotCentricLimiters() {
-    robotCentricXLimiter.reset(0.0);
-    robotCentricYLimiter.reset(0.0);
-    robotCentricOmegaLimiter.reset(0.0);
+  private void resetTeleopLimiters() {
+    teleopXLimiter.reset(0.0);
+    teleopYLimiter.reset(0.0);
+    teleopOmegaLimiter.reset(0.0);
   }
 
   public void driveFieldRelative(
@@ -254,7 +293,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   public Command brakeCommand() {
     return run(
             () -> {
-              resetRobotCentricLimiters();
+              resetTeleopLimiters();
               setControl(brakeRequest);
             })
         .withName("Brake");
@@ -295,7 +334,13 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     SmartDashboard.putNumber(SINGLE_MOTOR_APPLIED_VOLTS_KEY, 0.0);
     SmartDashboard.putString(
         TELEOP_DRIVE_MODE_KEY,
-        "Robot-centric joystick drive with 1.0s/0.8s slew limit; no direction buffer");
+        "Startup-relative field-centric drive with 1.0s/0.8s slew limit");
+    SmartDashboard.putBoolean(STARTUP_FORWARD_CAPTURED_KEY, false);
+    SmartDashboard.putBoolean(PIGEON_HEALTHY_KEY, false);
+    SmartDashboard.putNumber(PIGEON_RAW_YAW_DEG_KEY, 0.0);
+    SmartDashboard.putNumber(STARTUP_FORWARD_FIELD_DEG_KEY, 0.0);
+    SmartDashboard.putNumber(STARTUP_RELATIVE_HEADING_DEG_KEY, 0.0);
+    SmartDashboard.putBoolean(GYRO_FAULT_LATCHED_KEY, false);
     SmartDashboard.putBoolean(GYRO_SPIN_ACTIVE_KEY, false);
     SmartDashboard.putNumber(
         GYRO_SPIN_RATE_DEG_PER_SEC_KEY,
@@ -724,20 +769,40 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
   @Override
   public void periodic() {
-    if (!OperatorConstants.USE_GYRO_ASSISTED_DRIVE) {
-      return;
+    updateStartupFieldReference();
+  }
+
+  private void updateStartupFieldReference() {
+    pigeonYawSignal.refresh();
+    double sampledYawDegrees = pigeonYawSignal.getValueAsDouble();
+    Rotation2d currentPoseHeading = getPose().getRotation();
+    boolean sampleHealthy =
+        pigeonYawSignal.getStatus().isOK()
+            && Double.isFinite(sampledYawDegrees)
+            && Double.isFinite(currentPoseHeading.getRadians());
+    if (sampleHealthy) {
+      pigeonRawYawDegrees = sampledYawDegrees;
     }
 
-    if (!hasAppliedOperatorPerspective || DriverStation.isDisabled()) {
-      DriverStation.getAlliance()
-          .ifPresent(
-              alliance ->
-                  setOperatorPerspectiveForward(
-                      alliance == DriverStation.Alliance.Red
-                          ? Rotation2d.k180deg
-                          : Rotation2d.kZero));
-      hasAppliedOperatorPerspective = true;
+    boolean capturedThisUpdate =
+        startupFieldControlState.updateGyroSample(
+            Timer.getFPGATimestamp(), sampleHealthy, currentPoseHeading);
+    if (capturedThisUpdate) {
+      setOperatorPerspectiveForward(startupFieldControlState.getStartupForward());
     }
+
+    SmartDashboard.putBoolean(
+        STARTUP_FORWARD_CAPTURED_KEY, startupFieldControlState.isStartupForwardCaptured());
+    SmartDashboard.putBoolean(PIGEON_HEALTHY_KEY, startupFieldControlState.isPigeonHealthy());
+    SmartDashboard.putNumber(PIGEON_RAW_YAW_DEG_KEY, pigeonRawYawDegrees);
+    SmartDashboard.putNumber(
+        STARTUP_FORWARD_FIELD_DEG_KEY,
+        startupFieldControlState.getStartupForward().getDegrees());
+    SmartDashboard.putNumber(
+        STARTUP_RELATIVE_HEADING_DEG_KEY,
+        startupFieldControlState.getStartupRelativeHeading(currentPoseHeading).getDegrees());
+    SmartDashboard.putBoolean(
+        GYRO_FAULT_LATCHED_KEY, startupFieldControlState.isGyroFaultLatched());
   }
 
   private void startSimThread() {
