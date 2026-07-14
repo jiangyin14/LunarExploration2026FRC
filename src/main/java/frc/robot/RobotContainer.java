@@ -54,6 +54,7 @@ public class RobotContainer {
     DriverViewPublisher.initialize();
     pidTuningService.start();
     configureAutonomousChooser();
+    configureDashboardCommands();
     configureDefaultCommands();
     configureBindings();
   }
@@ -61,6 +62,19 @@ public class RobotContainer {
   private void configureAutonomousChooser() {
     autoChooser.setDefaultOption("Do Nothing", Commands.none());
     SmartDashboard.putData("Auto Chooser", autoChooser);
+  }
+
+  private void configureDashboardCommands() {
+    SmartDashboard.putData(
+        "Fuel/ShooterAngle/SetCurrentAsMinimum",
+        Commands.runOnce(shooterAngle::captureCurrentPositionAsMinimum, shooterAngle)
+            .ignoringDisable(true)
+            .withName("Set Current As Shooter Angle Minimum"));
+    SmartDashboard.putData(
+        "Fuel/ShooterAngle/SetCurrentAsMaximum",
+        Commands.runOnce(shooterAngle::captureCurrentPositionAsMaximum, shooterAngle)
+            .ignoringDisable(true)
+            .withName("Set Current As Shooter Angle Maximum (98 Percent)"));
   }
 
   private void configureDefaultCommands() {

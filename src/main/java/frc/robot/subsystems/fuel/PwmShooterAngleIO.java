@@ -2,6 +2,7 @@ package frc.robot.subsystems.fuel;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.CANcoder;
 import edu.wpi.first.math.MathUtil;
@@ -24,6 +25,10 @@ public final class PwmShooterAngleIO implements ShooterAngleIO {
       new CANcoder(CanIdConstants.SHOOTER_ANGLE_ENCODER, MECHANISM_CAN_BUS);
   private final StatusSignal<Angle> absolutePosition = angleEncoder.getAbsolutePosition();
   private double commandedPosition;
+  private double minimumAbsolutePositionRotations = Double.NaN;
+  private double maximumAbsolutePositionRotations = Double.NaN;
+  private boolean minimumCalibrated;
+  private boolean maximumCalibrated;
   private double jogDirection;
   private double lastUpdateTimeSeconds;
   private boolean outputActivated;
@@ -41,6 +46,22 @@ public final class PwmShooterAngleIO implements ShooterAngleIO {
                 FuelMechanismConstants.SHOOTER_ANGLE_INITIAL_POSITION),
             FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION,
             FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION);
+    double storedMinimum =
+        Preferences.getDouble(
+            FuelMechanismConstants.SHOOTER_ANGLE_MINIMUM_ABSOLUTE_POSITION_PREFERENCE_KEY,
+            Double.NaN);
+    if (Double.isFinite(storedMinimum)) {
+      minimumAbsolutePositionRotations = normalizeAbsoluteRotations(storedMinimum);
+      minimumCalibrated = true;
+    }
+    double storedMaximum =
+        Preferences.getDouble(
+            FuelMechanismConstants.SHOOTER_ANGLE_MAXIMUM_ABSOLUTE_POSITION_PREFERENCE_KEY,
+            Double.NaN);
+    if (Double.isFinite(storedMaximum)) {
+      maximumAbsolutePositionRotations = normalizeAbsoluteRotations(storedMaximum);
+      maximumCalibrated = true;
+    }
     leftActuator.setDisabled();
     rightActuator.setDisabled();
   }
@@ -55,9 +76,14 @@ public final class PwmShooterAngleIO implements ShooterAngleIO {
             FuelMechanismConstants.SHOOTER_ANGLE_MAX_UPDATE_SECONDS);
     lastUpdateTimeSeconds = nowSeconds;
 
-    BaseStatusSignal.refreshAll(absolutePosition);
-    boolean encoderValid = absolutePosition.getStatus().isOK();
+    StatusCode refreshStatus = BaseStatusSignal.refreshAll(absolutePosition);
     double absoluteRotations = absolutePosition.getValueAsDouble();
+    boolean encoderValid =
+        refreshStatus.isOK()
+            && absolutePosition.getStatus().isOK()
+            && Double.isFinite(absoluteRotations);
+    double normalizedAbsoluteRotations =
+        encoderValid ? normalizeAbsoluteRotations(absoluteRotations) : Double.NaN;
 
     if (jogDirection != 0.0) {
       commandedPosition = calculateNextPosition(commandedPosition, jogDirection, dtSeconds);
@@ -65,17 +91,62 @@ public final class PwmShooterAngleIO implements ShooterAngleIO {
     }
 
     inputs.hardwareBound = encoderValid;
+    inputs.absolutePositionValid = encoderValid;
     inputs.absolutePositionRotations = encoderValid ? absoluteRotations : Double.NaN;
-    inputs.position = commandedPosition;
+    inputs.normalizedAbsolutePositionRotations = normalizedAbsoluteRotations;
+    inputs.minimumCalibrated = minimumCalibrated;
+    inputs.maximumCalibrated = maximumCalibrated;
+    inputs.minimumAbsolutePositionRotations = minimumAbsolutePositionRotations;
+    inputs.maximumAbsolutePositionRotations = maximumAbsolutePositionRotations;
+    inputs.calibrationSpanRotations =
+        minimumCalibrated && maximumCalibrated
+            ? calculateEncoderDeltaFromMinimumRotations(
+                maximumAbsolutePositionRotations, minimumAbsolutePositionRotations)
+            : Double.NaN;
+    inputs.calibrationSpanDegrees = inputs.calibrationSpanRotations * 360.0;
+    inputs.calibrationValid = isCalibrationSpanValid(inputs.calibrationSpanRotations);
+    double unboundedMeasuredPosition =
+        encoderValid && inputs.calibrationValid
+            ? calculateUnboundedCalibratedPosition(
+                normalizedAbsoluteRotations,
+                minimumAbsolutePositionRotations,
+                maximumAbsolutePositionRotations)
+            : Double.NaN;
+    inputs.measuredPositionValid = Double.isFinite(unboundedMeasuredPosition);
+    inputs.positionInCalibratedRange =
+        inputs.measuredPositionValid
+            && unboundedMeasuredPosition
+                >= -FuelMechanismConstants.SHOOTER_ANGLE_CALIBRATED_RANGE_TOLERANCE
+            && unboundedMeasuredPosition
+                <= 1.0 + FuelMechanismConstants.SHOOTER_ANGLE_CALIBRATED_RANGE_TOLERANCE;
+    inputs.measuredPosition =
+        inputs.measuredPositionValid
+            ? scaleCalibratedFractionToPosition(
+                clampAndSnapCalibratedPosition(unboundedMeasuredPosition))
+            : Double.NaN;
+    inputs.measuredPositionPercent = inputs.measuredPosition * 100.0;
+    inputs.encoderDeltaFromMinimumRotations =
+        encoderValid && minimumCalibrated
+            ? calculateEncoderDeltaFromMinimumRotations(
+                normalizedAbsoluteRotations, minimumAbsolutePositionRotations)
+            : Double.NaN;
+    inputs.encoderDeltaFromMinimumDegrees = inputs.encoderDeltaFromMinimumRotations * 360.0;
+    inputs.position = inputs.measuredPositionValid ? inputs.measuredPosition : commandedPosition;
     inputs.commandedPosition = commandedPosition;
     inputs.fullyExtended =
-        commandedPosition
-            >= FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION
-                - FuelMechanismConstants.SHOOTER_ANGLE_ENDPOINT_TOLERANCE;
+        inputs.measuredPositionValid
+            ? unboundedMeasuredPosition
+                >= 1.0 - FuelMechanismConstants.SHOOTER_ANGLE_ENDPOINT_TOLERANCE
+            : commandedPosition
+                >= FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION
+                    - FuelMechanismConstants.SHOOTER_ANGLE_ENDPOINT_TOLERANCE;
     inputs.fullyRetracted =
-        commandedPosition
-            <= FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION
-                + FuelMechanismConstants.SHOOTER_ANGLE_ENDPOINT_TOLERANCE;
+        inputs.measuredPositionValid
+            ? unboundedMeasuredPosition
+                <= FuelMechanismConstants.SHOOTER_ANGLE_ENDPOINT_TOLERANCE
+            : commandedPosition
+                <= FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION
+                    + FuelMechanismConstants.SHOOTER_ANGLE_ENDPOINT_TOLERANCE;
   }
 
   @Override
@@ -102,6 +173,58 @@ public final class PwmShooterAngleIO implements ShooterAngleIO {
     commandPosition(commandedPosition);
     Preferences.setDouble(
         FuelMechanismConstants.SHOOTER_ANGLE_POSITION_PREFERENCE_KEY, commandedPosition);
+  }
+
+  @Override
+  public boolean captureCurrentPositionAsMinimum() {
+    StatusCode refreshStatus = BaseStatusSignal.refreshAll(absolutePosition);
+    double absoluteRotations = absolutePosition.getValueAsDouble();
+    if (!refreshStatus.isOK()
+        || !absolutePosition.getStatus().isOK()
+        || !Double.isFinite(absoluteRotations)) {
+      return false;
+    }
+
+    jogDirection = 0.0;
+    lastUpdateTimeSeconds = Timer.getFPGATimestamp();
+    minimumAbsolutePositionRotations = normalizeAbsoluteRotations(absoluteRotations);
+    minimumCalibrated = true;
+    commandedPosition = FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION;
+    outputActivated = false;
+    leftActuator.setDisabled();
+    rightActuator.setDisabled();
+    Preferences.setDouble(
+        FuelMechanismConstants.SHOOTER_ANGLE_MINIMUM_ABSOLUTE_POSITION_PREFERENCE_KEY,
+        minimumAbsolutePositionRotations);
+    Preferences.setDouble(
+        FuelMechanismConstants.SHOOTER_ANGLE_POSITION_PREFERENCE_KEY, commandedPosition);
+    return true;
+  }
+
+  @Override
+  public boolean captureCurrentPositionAsMaximum() {
+    StatusCode refreshStatus = BaseStatusSignal.refreshAll(absolutePosition);
+    double absoluteRotations = absolutePosition.getValueAsDouble();
+    if (!refreshStatus.isOK()
+        || !absolutePosition.getStatus().isOK()
+        || !Double.isFinite(absoluteRotations)) {
+      return false;
+    }
+
+    jogDirection = 0.0;
+    lastUpdateTimeSeconds = Timer.getFPGATimestamp();
+    maximumAbsolutePositionRotations = normalizeAbsoluteRotations(absoluteRotations);
+    maximumCalibrated = true;
+    commandedPosition = FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION;
+    outputActivated = false;
+    leftActuator.setDisabled();
+    rightActuator.setDisabled();
+    Preferences.setDouble(
+        FuelMechanismConstants.SHOOTER_ANGLE_MAXIMUM_ABSOLUTE_POSITION_PREFERENCE_KEY,
+        maximumAbsolutePositionRotations);
+    Preferences.setDouble(
+        FuelMechanismConstants.SHOOTER_ANGLE_POSITION_PREFERENCE_KEY, commandedPosition);
+    return true;
   }
 
   private void commandPosition(double position) {
@@ -136,5 +259,58 @@ public final class PwmShooterAngleIO implements ShooterAngleIO {
         nextPosition,
         FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION,
         FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION);
+  }
+
+  static double normalizeAbsoluteRotations(double rotations) {
+    return rotations - Math.floor(rotations);
+  }
+
+  static double calculateEncoderDeltaFromMinimumRotations(
+      double normalizedPositionRotations, double normalizedMinimumRotations) {
+    return MathUtil.inputModulus(
+        normalizedPositionRotations - normalizedMinimumRotations, -0.5, 0.5);
+  }
+
+  static boolean isCalibrationSpanValid(double calibrationSpanRotations) {
+    return Double.isFinite(calibrationSpanRotations)
+        && Math.abs(calibrationSpanRotations)
+            >= FuelMechanismConstants.SHOOTER_ANGLE_CALIBRATION_MIN_SPAN_ROTATIONS
+        && Math.abs(calibrationSpanRotations) < 0.5;
+  }
+
+  static double calculateUnboundedCalibratedPosition(
+      double normalizedPositionRotations,
+      double normalizedMinimumRotations,
+      double normalizedMaximumRotations) {
+    double calibrationSpanRotations =
+        calculateEncoderDeltaFromMinimumRotations(
+            normalizedMaximumRotations, normalizedMinimumRotations);
+    if (!isCalibrationSpanValid(calibrationSpanRotations)) {
+      return Double.NaN;
+    }
+    return calculateEncoderDeltaFromMinimumRotations(
+            normalizedPositionRotations, normalizedMinimumRotations)
+        / calibrationSpanRotations;
+  }
+
+  static double clampAndSnapCalibratedPosition(double unboundedPosition) {
+    if (!Double.isFinite(unboundedPosition)) {
+      return Double.NaN;
+    }
+    double clamped = MathUtil.clamp(unboundedPosition, 0.0, 1.0);
+    if (clamped <= FuelMechanismConstants.SHOOTER_ANGLE_ENDPOINT_TOLERANCE) {
+      return 0.0;
+    }
+    if (clamped >= 1.0 - FuelMechanismConstants.SHOOTER_ANGLE_ENDPOINT_TOLERANCE) {
+      return 1.0;
+    }
+    return clamped;
+  }
+
+  static double scaleCalibratedFractionToPosition(double calibratedFraction) {
+    return FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION
+        + calibratedFraction
+            * (FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION
+                - FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION);
   }
 }

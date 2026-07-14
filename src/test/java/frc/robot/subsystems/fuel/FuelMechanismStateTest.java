@@ -34,7 +34,7 @@ class FuelMechanismStateTest {
     assertEquals(1000, FuelMechanismConstants.SHOOTER_ANGLE_MIN_PULSE_MICROSECONDS);
     assertEquals(2000, FuelMechanismConstants.SHOOTER_ANGLE_MAX_PULSE_MICROSECONDS);
     assertEquals(0.0, FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION);
-    assertEquals(1.0, FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION);
+    assertEquals(0.98, FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION);
     assertEquals(0.10, FuelMechanismConstants.SHOOTER_ANGLE_JOG_RATE_PER_SECOND);
   }
 
@@ -42,11 +42,83 @@ class FuelMechanismStateTest {
   void shooterAngleJogMovesInSmallStepsAndClampsAtEndpoints() {
     assertEquals(0.51, PwmShooterAngleIO.calculateNextPosition(0.50, 1.0, 0.10), 1e-9);
     assertEquals(0.49, PwmShooterAngleIO.calculateNextPosition(0.50, -1.0, 0.10), 1e-9);
-    assertEquals(1.0, PwmShooterAngleIO.calculateNextPosition(0.999, 1.0, 0.10), 1e-9);
+    assertEquals(0.98, PwmShooterAngleIO.calculateNextPosition(0.979, 1.0, 0.10), 1e-9);
     assertEquals(0.0, PwmShooterAngleIO.calculateNextPosition(0.001, -1.0, 0.10), 1e-9);
     assertEquals(1000, PwmShooterAngleIO.pulseMicrosecondsForPosition(0.0));
     assertEquals(1500, PwmShooterAngleIO.pulseMicrosecondsForPosition(0.5));
     assertEquals(2000, PwmShooterAngleIO.pulseMicrosecondsForPosition(1.0));
+    assertEquals(
+        1980,
+        PwmShooterAngleIO.pulseMicrosecondsForPosition(
+            FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION));
+  }
+
+  @Test
+  void shooterAngleAbsoluteEncoderCalibrationHandlesSignedValuesAndWraparound() {
+    assertEquals(0.98, PwmShooterAngleIO.normalizeAbsoluteRotations(-0.02), 1e-9);
+    assertEquals(0.02, PwmShooterAngleIO.normalizeAbsoluteRotations(1.02), 1e-9);
+    assertEquals(
+        0.78173828125,
+        PwmShooterAngleIO.normalizeAbsoluteRotations(-0.21826171875),
+        1e-12);
+    assertEquals(
+        0.04,
+        PwmShooterAngleIO.calculateEncoderDeltaFromMinimumRotations(0.02, 0.98),
+        1e-9);
+    assertEquals(
+        -0.04,
+        PwmShooterAngleIO.calculateEncoderDeltaFromMinimumRotations(0.98, 0.02),
+        1e-9);
+  }
+
+  @Test
+  void shooterAngleEndpointCalibrationCalculatesMeasuredZeroToOnePosition() {
+    double minimum = 0.7890625;
+    double maximum = 0.836669921875;
+    double midpoint = (minimum + maximum) / 2.0;
+
+    assertTrue(
+        PwmShooterAngleIO.isCalibrationSpanValid(
+            PwmShooterAngleIO.calculateEncoderDeltaFromMinimumRotations(maximum, minimum)));
+    assertEquals(
+        0.0,
+        PwmShooterAngleIO.calculateUnboundedCalibratedPosition(minimum, minimum, maximum),
+        1e-9);
+    assertEquals(
+        0.5,
+        PwmShooterAngleIO.calculateUnboundedCalibratedPosition(midpoint, minimum, maximum),
+        1e-9);
+    assertEquals(
+        1.0,
+        PwmShooterAngleIO.calculateUnboundedCalibratedPosition(maximum, minimum, maximum),
+        1e-9);
+  }
+
+  @Test
+  void shooterAngleEndpointCalibrationHandlesBothWraparoundDirections() {
+    assertEquals(
+        0.5,
+        PwmShooterAngleIO.calculateUnboundedCalibratedPosition(0.02, 0.98, 0.06),
+        1e-9);
+    assertEquals(
+        0.5,
+        PwmShooterAngleIO.calculateUnboundedCalibratedPosition(0.98, 0.02, 0.94),
+        1e-9);
+    assertTrue(
+        Double.isNaN(
+            PwmShooterAngleIO.calculateUnboundedCalibratedPosition(0.2, 0.2, 0.2)));
+  }
+
+  @Test
+  void shooterAngleMeasuredPositionSnapsEncoderNoiseAtEndpoints() {
+    assertEquals(0.0, PwmShooterAngleIO.clampAndSnapCalibratedPosition(-0.02), 1e-9);
+    assertEquals(0.0, PwmShooterAngleIO.clampAndSnapCalibratedPosition(0.005), 1e-9);
+    assertEquals(0.5, PwmShooterAngleIO.clampAndSnapCalibratedPosition(0.5), 1e-9);
+    assertEquals(1.0, PwmShooterAngleIO.clampAndSnapCalibratedPosition(0.995), 1e-9);
+    assertEquals(1.0, PwmShooterAngleIO.clampAndSnapCalibratedPosition(1.02), 1e-9);
+    assertEquals(0.0, PwmShooterAngleIO.scaleCalibratedFractionToPosition(0.0), 1e-9);
+    assertEquals(0.49, PwmShooterAngleIO.scaleCalibratedFractionToPosition(0.5), 1e-9);
+    assertEquals(0.98, PwmShooterAngleIO.scaleCalibratedFractionToPosition(1.0), 1e-9);
   }
 
   @Test

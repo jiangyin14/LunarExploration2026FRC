@@ -15,6 +15,7 @@ public class ShooterAngleSubsystem extends SubsystemBase {
   private final ShooterAngleIO io;
   private final ShooterAngleIO.Inputs inputs = new ShooterAngleIO.Inputs();
   private Motion motion = Motion.STOPPED;
+  private String lastCalibrationResult = "NOT_REQUESTED";
 
   public ShooterAngleSubsystem(ShooterAngleIO io) {
     this.io = io;
@@ -37,6 +38,34 @@ public class ShooterAngleSubsystem extends SubsystemBase {
     return motion;
   }
 
+  /** Capture the current encoder position as the minimum while the robot is disabled. */
+  public void captureCurrentPositionAsMinimum() {
+    if (!DriverStation.isDisabled()) {
+      lastCalibrationResult = "REJECTED_ROBOT_ENABLED";
+      return;
+    }
+
+    stop();
+    lastCalibrationResult =
+        io.captureCurrentPositionAsMinimum()
+            ? "SUCCESS_MINIMUM"
+            : "FAILED_MINIMUM_ENCODER_INVALID";
+  }
+
+  /** Capture the current encoder position as the maximum while the robot is disabled. */
+  public void captureCurrentPositionAsMaximum() {
+    if (!DriverStation.isDisabled()) {
+      lastCalibrationResult = "REJECTED_ROBOT_ENABLED";
+      return;
+    }
+
+    stop();
+    lastCalibrationResult =
+        io.captureCurrentPositionAsMaximum()
+            ? "SUCCESS_MAXIMUM"
+            : "FAILED_MAXIMUM_ENCODER_INVALID";
+  }
+
   @Override
   public void periodic() {
     io.updateInputs(inputs);
@@ -50,6 +79,8 @@ public class ShooterAngleSubsystem extends SubsystemBase {
 
     SmartDashboard.putString("Fuel/ShooterAngle/Motion", motion.name());
     SmartDashboard.putBoolean("Fuel/ShooterAngle/HardwareBound", inputs.hardwareBound);
+    SmartDashboard.putBoolean(
+        "Fuel/ShooterAngle/CANcoderValid", inputs.absolutePositionValid);
     SmartDashboard.putBoolean("Fuel/ShooterAngle/FullyExtended", inputs.fullyExtended);
     SmartDashboard.putBoolean("Fuel/ShooterAngle/FullyRetracted", inputs.fullyRetracted);
     SmartDashboard.putNumber("Fuel/ShooterAngle/Position", inputs.position);
@@ -57,6 +88,62 @@ public class ShooterAngleSubsystem extends SubsystemBase {
         "Fuel/ShooterAngle/CommandedPosition", inputs.commandedPosition);
     SmartDashboard.putNumber(
         "Fuel/ShooterAngle/CANcoderAbsoluteRotations", inputs.absolutePositionRotations);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/CANcoderNormalizedRotations",
+        inputs.normalizedAbsolutePositionRotations);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/CANcoderNormalizedDegrees",
+        inputs.normalizedAbsolutePositionRotations * 360.0);
+    SmartDashboard.putBoolean(
+        "Fuel/ShooterAngle/MinimumCalibrated", inputs.minimumCalibrated);
+    SmartDashboard.putBoolean(
+        "Fuel/ShooterAngle/MaximumCalibrated", inputs.maximumCalibrated);
+    SmartDashboard.putBoolean(
+        "Fuel/ShooterAngle/CalibrationValid", inputs.calibrationValid);
+    SmartDashboard.putBoolean(
+        "Fuel/ShooterAngle/MeasuredPositionValid", inputs.measuredPositionValid);
+    SmartDashboard.putBoolean(
+        "Fuel/ShooterAngle/PositionInCalibratedRange",
+        inputs.positionInCalibratedRange);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/MinimumAbsoluteRotations",
+        inputs.minimumAbsolutePositionRotations);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/MaximumAbsoluteRotations",
+        inputs.maximumAbsolutePositionRotations);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/CalibrationSpanRotations",
+        inputs.calibrationSpanRotations);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/CalibrationSpanDegrees", inputs.calibrationSpanDegrees);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/MeasuredPosition", inputs.measuredPosition);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/MeasuredPositionPercent", inputs.measuredPositionPercent);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/CANcoderDeltaFromMinimumRotations",
+        inputs.encoderDeltaFromMinimumRotations);
+    SmartDashboard.putNumber(
+        "Fuel/ShooterAngle/CANcoderDeltaFromMinimumDegrees",
+        inputs.encoderDeltaFromMinimumDegrees);
+    String calibrationState;
+    if (inputs.calibrationValid) {
+      calibrationState = "CALIBRATED";
+    } else if (inputs.minimumCalibrated && inputs.maximumCalibrated) {
+      calibrationState = "INVALID_ENDPOINT_SPAN";
+    } else if (inputs.minimumCalibrated) {
+      calibrationState = "MINIMUM_SET_NEEDS_MAXIMUM";
+    } else if (inputs.maximumCalibrated) {
+      calibrationState = "MAXIMUM_SET_NEEDS_MINIMUM";
+    } else {
+      calibrationState = "UNCALIBRATED";
+    }
+    SmartDashboard.putString("Fuel/ShooterAngle/CalibrationState", calibrationState);
+    SmartDashboard.putString(
+        "Fuel/ShooterAngle/LastCalibrationResult", lastCalibrationResult);
+    SmartDashboard.putString(
+        "Fuel/ShooterAngle/CalibrationStatus",
+        calibrationState + " | " + lastCalibrationResult);
   }
 
   private void setMotion(Motion newMotion) {

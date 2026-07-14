@@ -31,13 +31,19 @@ public final class FuelMechanismConstants {
   public static final int SHOOTER_ANGLE_MIN_PULSE_MICROSECONDS = 1000;
   public static final int SHOOTER_ANGLE_MAX_PULSE_MICROSECONDS = 2000;
   public static final double SHOOTER_ANGLE_FULLY_RETRACTED_POSITION = 0.0;
-  public static final double SHOOTER_ANGLE_FULLY_EXTENDED_POSITION = 1.0;
+  public static final double SHOOTER_ANGLE_FULLY_EXTENDED_POSITION = 0.98;
   public static final double SHOOTER_ANGLE_INITIAL_POSITION = 0.0;
   public static final double SHOOTER_ANGLE_JOG_RATE_PER_SECOND = 0.10;
   public static final double SHOOTER_ANGLE_MAX_UPDATE_SECONDS = 0.05;
   public static final double SHOOTER_ANGLE_ENDPOINT_TOLERANCE = 0.01;
+  public static final double SHOOTER_ANGLE_CALIBRATION_MIN_SPAN_ROTATIONS = 1.0 / 360.0;
+  public static final double SHOOTER_ANGLE_CALIBRATED_RANGE_TOLERANCE = 0.02;
   public static final String SHOOTER_ANGLE_POSITION_PREFERENCE_KEY =
       "Fuel/ShooterAngle/CommandedPosition";
+  public static final String SHOOTER_ANGLE_MINIMUM_ABSOLUTE_POSITION_PREFERENCE_KEY =
+      "Fuel/ShooterAngle/Calibration/MinAbsoluteRotations";
+  public static final String SHOOTER_ANGLE_MAXIMUM_ABSOLUTE_POSITION_PREFERENCE_KEY =
+      "Fuel/ShooterAngle/Calibration/MaxAbsoluteRotations";
 
   private FuelMechanismConstants() {}
 }
