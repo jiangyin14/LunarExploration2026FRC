@@ -2,6 +2,9 @@ package frc.robot.subsystems.fuel;
 
 /** Hardware boundary for the Fuel intake roller. */
 public interface IntakeIO {
+  /** Advances time-dependent hardware output such as the intake power ramp. */
+  default void updateOutputs() {}
+
   default void runForward() {}
 
   default void runReverse() {}
@@ -13,6 +16,10 @@ public interface IntakeIO {
   }
 
   default double getAppliedDutyCycle() {
+    return 0.0;
+  }
+
+  default double getTargetDutyCycle() {
     return 0.0;
   }
 

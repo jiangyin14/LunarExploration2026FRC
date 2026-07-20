@@ -3,13 +3,15 @@ package frc.robot.subsystems.fuel;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.constants.FuelMechanismConstants;
 import java.util.function.BooleanSupplier;
 
 /** Maintains the driver's latched intake request. */
 public class FuelIntakeSubsystem extends SubsystemBase {
   public enum Mode {
     STOPPED,
-    INTAKING
+    INTAKING,
+    EJECTING
   }
 
   private final IntakeIO io;
@@ -33,6 +35,18 @@ public class FuelIntakeSubsystem extends SubsystemBase {
     updateMode();
   }
 
+  /** Run the intake outward while the driver's eject command is held. */
+  public void beginEjecting() {
+    intakeLatched = false;
+    setMode(Mode.EJECTING);
+  }
+
+  public void endEjecting() {
+    if (mode == Mode.EJECTING) {
+      setMode(Mode.STOPPED);
+    }
+  }
+
   public void stopAndReset() {
     intakeLatched = false;
     updateMode();
@@ -50,6 +64,10 @@ public class FuelIntakeSubsystem extends SubsystemBase {
     return mode == Mode.INTAKING;
   }
 
+  public boolean isEjectingFuel() {
+    return mode == Mode.EJECTING;
+  }
+
   @Override
   public void periodic() {
     boolean outputEnabled = DriverStation.isTeleopEnabled() && safetyTriggerHeld.getAsBoolean();
@@ -57,22 +75,33 @@ public class FuelIntakeSubsystem extends SubsystemBase {
       stopAndReset();
     }
 
+    io.updateOutputs();
+
     SmartDashboard.putString("Fuel/Intake/Mode", mode.name());
     SmartDashboard.putBoolean("Fuel/Intake/Latched", intakeLatched);
+    SmartDashboard.putBoolean("Fuel/Intake/Ejecting", isEjectingFuel());
     SmartDashboard.putBoolean("Fuel/Intake/SafetyTriggerHeld", outputEnabled);
     SmartDashboard.putBoolean("Fuel/Intake/HardwareBound", io.isHardwareBound());
     SmartDashboard.putString("Fuel/Intake/MotorModel", io.getMotorModel());
+    SmartDashboard.putNumber("Fuel/Intake/TargetDutyCycle", io.getTargetDutyCycle());
     SmartDashboard.putNumber("Fuel/Intake/AppliedDutyCycle", io.getAppliedDutyCycle());
+    SmartDashboard.putNumber(
+        "Fuel/Intake/RampTimeSeconds", FuelMechanismConstants.INTAKE_RAMP_TIME_SECONDS);
   }
 
   private void updateMode() {
-    mode = intakeLatched ? Mode.INTAKING : Mode.STOPPED;
+    setMode(intakeLatched ? Mode.INTAKING : Mode.STOPPED);
+  }
+
+  private void setMode(Mode newMode) {
+    mode = newMode;
     applyMode();
   }
 
   private void applyMode() {
     switch (mode) {
       case INTAKING -> io.runForward();
+      case EJECTING -> io.runReverse();
       case STOPPED -> io.stop();
     }
   }

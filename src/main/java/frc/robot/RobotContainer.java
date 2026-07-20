@@ -16,10 +16,12 @@ import frc.robot.dashboard.DriverViewPublisher;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.CommandSwerveDrivetrain;
 import frc.robot.subsystems.fuel.FuelIntakeSubsystem;
+import frc.robot.subsystems.fuel.IntakeDeploySubsystem;
 import frc.robot.subsystems.fuel.PwmShooterAngleIO;
 import frc.robot.subsystems.fuel.ShooterAngleSubsystem;
 import frc.robot.subsystems.fuel.ShooterFeedSubsystem;
 import frc.robot.subsystems.fuel.TalonFxFeedIO;
+import frc.robot.subsystems.fuel.TalonFxIntakeDeployIO;
 import frc.robot.subsystems.fuel.TalonFxIntakeIO;
 import frc.robot.subsystems.fuel.TalonFxShooterIO;
 import frc.robot.subsystems.vision.FieldTargets;
@@ -36,6 +38,8 @@ public class RobotContainer {
   private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
   private final FuelIntakeSubsystem fuelIntake =
       new FuelIntakeSubsystem(new TalonFxIntakeIO(), this::isDriverSafetyTriggerHeld);
+  private final IntakeDeploySubsystem intakeDeploy =
+      new IntakeDeploySubsystem(new TalonFxIntakeDeployIO());
   private final ShooterFeedSubsystem shooterFeed =
       new ShooterFeedSubsystem(
           new TalonFxShooterIO(), new TalonFxFeedIO(), this::isDriverSafetyTriggerHeld);
@@ -92,26 +96,61 @@ public class RobotContainer {
   private void configureBindings() {
     Trigger teleopEnabled = new Trigger(DriverStation::isTeleopEnabled);
     Trigger shooterSafetyEnabled = teleopEnabled.and(this::isDriverSafetyTriggerHeld);
-    Trigger shootButton = shooterSafetyEnabled.and(driverController.y());
+    Trigger menuReleased = driverController.start().negate();
+    Trigger fuelEjectButton = shooterSafetyEnabled.and(driverController.start());
+    Trigger shootButton =
+        shooterSafetyEnabled.and(menuReleased).and(driverController.y());
     Trigger manualFeedButton =
-        shooterSafetyEnabled.and(driverController.a()).and(driverController.y().negate());
+        shooterSafetyEnabled
+            .and(menuReleased)
+            .and(driverController.a())
+            .and(driverController.y().negate());
     Trigger verticalFeedPulseButton =
         shooterSafetyEnabled
+            .and(menuReleased)
             .and(driverController.leftBumper())
             .and(driverController.y().negate())
             .and(driverController.a().negate());
     Trigger horizontalJamClearButton =
         teleopEnabled
+            .and(menuReleased)
             .and(this::isGyroPrecisionSpinEnabled)
             .and(driverController.y().negate())
             .and(driverController.a().negate())
             .and(driverController.leftBumper().negate());
 
     teleopEnabled.and(driverController.rightStick()).whileTrue(drivetrain.brakeCommand());
+    teleopEnabled
+        .and(this::isDriverDriveEnabled)
+        .and(driverController.b())
+        .whileTrue(
+            drivetrain.safeStartupFieldHeadingHoldCommand(
+                () ->
+                    scaledAxis(
+                        -driverController.getLeftY(), TunerConstants.kMaxSpeedMetersPerSecond),
+                () ->
+                    scaledAxis(
+                        -driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond),
+                this::isDriverDriveEnabled));
 
     shooterSafetyEnabled
+        .and(menuReleased)
         .and(driverController.x())
         .onTrue(Commands.runOnce(fuelIntake::toggleIntake, fuelIntake));
+
+    fuelEjectButton.whileTrue(
+        Commands.startEnd(
+                () -> {
+                  fuelIntake.beginEjecting();
+                  shooterFeed.beginHorizontalEjecting();
+                },
+                () -> {
+                  fuelIntake.endEjecting();
+                  shooterFeed.endHorizontalEjecting();
+                },
+                fuelIntake,
+                shooterFeed)
+            .withName("Eject Fuel Through Intake"));
 
     shootButton.whileTrue(
         Commands.startEnd(shooterFeed::beginShooting, shooterFeed::endShooting, shooterFeed));
@@ -140,6 +179,16 @@ public class RobotContainer {
         .whileTrue(
             Commands.startEnd(
                 shooterAngle::beginRaisingAngle, shooterAngle::stop, shooterAngle));
+    teleopEnabled
+        .and(driverController.povLeft())
+        .whileTrue(
+            Commands.startEnd(
+                intakeDeploy::beginDeploying, intakeDeploy::stop, intakeDeploy));
+    teleopEnabled
+        .and(driverController.povRight())
+        .whileTrue(
+            Commands.startEnd(
+                intakeDeploy::beginRetracting, intakeDeploy::stop, intakeDeploy));
 
     shooterSafetyEnabled.onFalse(
         Commands.runOnce(
@@ -218,6 +267,7 @@ public class RobotContainer {
     fuelIntake.stopAndReset();
     shooterFeed.stopAndReset();
     shooterAngle.stop();
+    intakeDeploy.stop();
   }
 
   private boolean isDriverDriveEnabled() {
