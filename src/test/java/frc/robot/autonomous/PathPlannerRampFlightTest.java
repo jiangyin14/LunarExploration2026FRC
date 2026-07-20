@@ -92,7 +92,7 @@ class PathPlannerRampFlightTest {
 
   @Test
   void pathAutosOwnTheirStartPoseWithoutFmsOrVisionCalibration() throws Exception {
-    for (String autoName : new String[] {"\u5de6\u5f00", "\u53f3\u5f00"}) {
+    for (String autoName : new String[] {"LeftGo", "RightGo"}) {
       String json =
           Files.readString(
               Filesystem.getDeployDirectory()
@@ -105,8 +105,12 @@ class PathPlannerRampFlightTest {
 
   @Test
   void chooserUsesDriverFriendlyRouteNames() {
-    assertEquals("Left Go", PathPlannerAutos.autoDisplayName("\u5de6\u5f00"));
-    assertEquals("Right Go", PathPlannerAutos.autoDisplayName("\u53f3\u5f00"));
+    assertEquals("Left Go", PathPlannerAutos.autoDisplayName("LeftGo"));
+    assertEquals("Right Go", PathPlannerAutos.autoDisplayName("RightGo"));
+    assertEquals(true, PathPlannerAutos.isCompetitionAutoName("LeftGo"));
+    assertEquals(true, PathPlannerAutos.isCompetitionAutoName("RightGo"));
+    assertEquals(false, PathPlannerAutos.isCompetitionAutoName("\u5de6\u5f00"));
+    assertEquals(false, PathPlannerAutos.isCompetitionAutoName("\u53f3\u5f00"));
   }
 
   private static void assertShuttleLeg(
@@ -123,8 +127,7 @@ class PathPlannerRampFlightTest {
     NamedCommands.registerCommand("Start Counterclockwise Auto Spin", Commands.none());
     PathPlannerPath.clearCache();
     return new PathPlannerPath[] {
-      PathPlannerPath.fromPathFile("\u5de6\u5f00"),
-      PathPlannerPath.fromPathFile("\u53f3\u5f00")
+      PathPlannerPath.fromPathFile("LeftGo"), PathPlannerPath.fromPathFile("RightGo")
     };
   }
 

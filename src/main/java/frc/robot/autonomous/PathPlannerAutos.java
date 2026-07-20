@@ -34,8 +34,8 @@ public final class PathPlannerAutos {
   private static final String START_CLOCKWISE_SPIN_COMMAND = "Start Clockwise Auto Spin";
   private static final String START_COUNTERCLOCKWISE_SPIN_COMMAND =
       "Start Counterclockwise Auto Spin";
-  private static final String LEFT_START_AUTO_NAME = "\u5de6\u5f00";
-  private static final String RIGHT_START_AUTO_NAME = "\u53f3\u5f00";
+  private static final String LEFT_START_AUTO_NAME = "LeftGo";
+  private static final String RIGHT_START_AUTO_NAME = "RightGo";
   private static final int SHUTTLE_WAYPOINT_INDEX = 7;
   private static final double AUTO_SPIN_PERCENT = 0.60;
   private static final double AUTO_SPIN_RATE_RADIANS_PER_SECOND =
@@ -70,7 +70,11 @@ public final class PathPlannerAutos {
           PathPlannerAutos::shouldFlipPath,
           drivetrain);
 
-      var autoNames = AutoBuilder.getAllAutoNames().stream().sorted().toList();
+      var autoNames =
+          AutoBuilder.getAllAutoNames().stream()
+              .filter(PathPlannerAutos::isCompetitionAutoName)
+              .sorted()
+              .toList();
       for (String autoName : autoNames) {
         PathPlannerAuto pathPlannerAuto = new PathPlannerAuto(autoName);
         Command auto =
@@ -105,6 +109,10 @@ public final class PathPlannerAutos {
       case RIGHT_START_AUTO_NAME -> "Right Go";
       default -> autoName;
     };
+  }
+
+  static boolean isCompetitionAutoName(String autoName) {
+    return LEFT_START_AUTO_NAME.equals(autoName) || RIGHT_START_AUTO_NAME.equals(autoName);
   }
 
   private static void registerNamedCommands() {

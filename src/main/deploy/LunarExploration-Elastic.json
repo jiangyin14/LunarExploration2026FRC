@@ -28,14 +28,14 @@
             }
           },
           {
-            "title": "PhotonVision CV1 Driver View",
+            "title": "roboRIO USB Driver View (320x240)",
             "x": 640.0,
             "y": 0.0,
             "width": 480.0,
             "height": 720.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/PhotonVision-CV1-DriverView-Elastic",
+              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -563,35 +563,9 @@
             }
           },
           {
-            "title": "USB 0",
-            "x": 1120.0,
-            "y": 320.0,
-            "width": 400.0,
-            "height": 160.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/SmartDashboard/Elastic/USB/0",
-              "period": 0.2,
-              "show_submit_button": false
-            }
-          },
-          {
-            "title": "USB 1",
-            "x": 1520.0,
-            "y": 320.0,
-            "width": 400.0,
-            "height": 160.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/SmartDashboard/Elastic/USB/1",
-              "period": 0.2,
-              "show_submit_button": false
-            }
-          },
-          {
             "title": "USB 2 Driver Controller",
             "x": 1120.0,
-            "y": 480.0,
+            "y": 320.0,
             "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
@@ -604,7 +578,7 @@
           {
             "title": "USB 3 Operator Controller",
             "x": 1520.0,
-            "y": 480.0,
+            "y": 320.0,
             "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
@@ -636,14 +610,14 @@
             }
           },
           {
-            "title": "PhotonVision CV1 Driver View",
+            "title": "roboRIO USB Driver View (320x240)",
             "x": 0.0,
             "y": 320.0,
             "width": 480.0,
             "height": 560.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/PhotonVision-CV1-DriverView-Elastic",
+              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -652,14 +626,14 @@
             }
           },
           {
-            "title": "CV1 Stream URL",
+            "title": "roboRIO USB Stream URL",
             "x": 1120.0,
-            "y": 640.0,
+            "y": 480.0,
             "width": 800.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
+              "topic": "/SmartDashboard/Elastic/Links/RioUsbDriverView",
               "period": 0.2,
               "show_submit_button": false
             }
