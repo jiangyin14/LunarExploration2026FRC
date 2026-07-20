@@ -6,6 +6,7 @@ import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.DutyCycleOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.wpilibj.DriverStation;
 import frc.robot.constants.CanIdConstants;
 import frc.robot.constants.FuelMechanismConstants;
@@ -17,6 +18,11 @@ public final class TalonFxIntakeIO implements IntakeIO {
 
   private final TalonFX motor = new TalonFX(CanIdConstants.INTAKE, MECHANISM_CAN_BUS);
   private final DutyCycleOut dutyCycleRequest = new DutyCycleOut(0.0).withEnableFOC(false);
+  private final SlewRateLimiter outputLimiter =
+      new SlewRateLimiter(
+          FuelMechanismConstants.INTAKE_FORWARD_DUTY_CYCLE
+              / FuelMechanismConstants.INTAKE_RAMP_TIME_SECONDS);
+  private double targetDutyCycle;
   private double appliedDutyCycle;
 
   public TalonFxIntakeIO() {
@@ -35,18 +41,27 @@ public final class TalonFxIntakeIO implements IntakeIO {
   }
 
   @Override
+  public void updateOutputs() {
+    appliedDutyCycle = outputLimiter.calculate(targetDutyCycle);
+    motor.setControl(dutyCycleRequest.withOutput(appliedDutyCycle));
+  }
+
+  @Override
   public void runForward() {
-    setOutput(FuelMechanismConstants.INTAKE_FORWARD_DUTY_CYCLE);
+    setTargetOutput(FuelMechanismConstants.INTAKE_FORWARD_DUTY_CYCLE);
   }
 
   @Override
   public void runReverse() {
-    setOutput(FuelMechanismConstants.INTAKE_REVERSE_DUTY_CYCLE);
+    setTargetOutput(FuelMechanismConstants.INTAKE_REVERSE_DUTY_CYCLE);
   }
 
   @Override
   public void stop() {
-    setOutput(0.0);
+    targetDutyCycle = 0.0;
+    appliedDutyCycle = 0.0;
+    outputLimiter.reset(0.0);
+    motor.setControl(dutyCycleRequest.withOutput(0.0));
   }
 
   @Override
@@ -60,13 +75,17 @@ public final class TalonFxIntakeIO implements IntakeIO {
   }
 
   @Override
+  public double getTargetDutyCycle() {
+    return targetDutyCycle;
+  }
+
+  @Override
   public String getMotorModel() {
     return "Falcon 500";
   }
 
-  private void setOutput(double requestedDutyCycle) {
-    appliedDutyCycle = requestedDutyCycle * FuelMechanismConstants.INTAKE_OUTPUT_SIGN;
-    motor.setControl(dutyCycleRequest.withOutput(appliedDutyCycle));
+  private void setTargetOutput(double requestedDutyCycle) {
+    targetDutyCycle = requestedDutyCycle * FuelMechanismConstants.INTAKE_OUTPUT_SIGN;
   }
 
   private void applyConfiguration(TalonFXConfiguration configuration) {

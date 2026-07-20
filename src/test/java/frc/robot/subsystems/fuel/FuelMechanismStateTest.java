@@ -15,13 +15,13 @@ class FuelMechanismStateTest {
     assertEquals(11, CanIdConstants.SHOOTER_S1);
     assertEquals(12, CanIdConstants.SHOOTER_S2);
     assertEquals(13, CanIdConstants.SHOOTER_S3);
-    assertEquals(0.70, FuelMechanismConstants.SHOOTER_DUTY_CYCLE);
-    assertEquals(-0.70, FuelMechanismConstants.SHOOTER_FORWARD_DUTY_CYCLE);
-    assertEquals(0.70, FuelMechanismConstants.SHOOTER_REVERSE_DUTY_CYCLE);
+    assertEquals(0.47, FuelMechanismConstants.SHOOTER_DUTY_CYCLE);
+    assertEquals(-0.47, FuelMechanismConstants.SHOOTER_FORWARD_DUTY_CYCLE);
+    assertEquals(0.47, FuelMechanismConstants.SHOOTER_REVERSE_DUTY_CYCLE);
     assertEquals(0.80, FuelMechanismConstants.SHOOTER_RAMP_TIME_SECONDS);
     assertEquals(2.0, FuelMechanismConstants.SHOOTER_FEED_DELAY_SECONDS);
     assertEquals(
-        0.875,
+        0.5875,
         FuelMechanismConstants.SHOOTER_DUTY_CYCLE
             / FuelMechanismConstants.SHOOTER_RAMP_TIME_SECONDS,
         1e-9);
@@ -34,7 +34,7 @@ class FuelMechanismStateTest {
     assertEquals(1000, FuelMechanismConstants.SHOOTER_ANGLE_MIN_PULSE_MICROSECONDS);
     assertEquals(2000, FuelMechanismConstants.SHOOTER_ANGLE_MAX_PULSE_MICROSECONDS);
     assertEquals(0.0, FuelMechanismConstants.SHOOTER_ANGLE_FULLY_RETRACTED_POSITION);
-    assertEquals(0.98, FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION);
+    assertEquals(1.0, FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION);
     assertEquals(0.10, FuelMechanismConstants.SHOOTER_ANGLE_JOG_RATE_PER_SECOND);
   }
 
@@ -42,13 +42,13 @@ class FuelMechanismStateTest {
   void shooterAngleJogMovesInSmallStepsAndClampsAtEndpoints() {
     assertEquals(0.51, PwmShooterAngleIO.calculateNextPosition(0.50, 1.0, 0.10), 1e-9);
     assertEquals(0.49, PwmShooterAngleIO.calculateNextPosition(0.50, -1.0, 0.10), 1e-9);
-    assertEquals(0.98, PwmShooterAngleIO.calculateNextPosition(0.979, 1.0, 0.10), 1e-9);
+    assertEquals(0.989, PwmShooterAngleIO.calculateNextPosition(0.979, 1.0, 0.10), 1e-9);
     assertEquals(0.0, PwmShooterAngleIO.calculateNextPosition(0.001, -1.0, 0.10), 1e-9);
     assertEquals(1000, PwmShooterAngleIO.pulseMicrosecondsForPosition(0.0));
     assertEquals(1500, PwmShooterAngleIO.pulseMicrosecondsForPosition(0.5));
     assertEquals(2000, PwmShooterAngleIO.pulseMicrosecondsForPosition(1.0));
     assertEquals(
-        1980,
+        2000,
         PwmShooterAngleIO.pulseMicrosecondsForPosition(
             FuelMechanismConstants.SHOOTER_ANGLE_FULLY_EXTENDED_POSITION));
   }
@@ -117,8 +117,8 @@ class FuelMechanismStateTest {
     assertEquals(1.0, PwmShooterAngleIO.clampAndSnapCalibratedPosition(0.995), 1e-9);
     assertEquals(1.0, PwmShooterAngleIO.clampAndSnapCalibratedPosition(1.02), 1e-9);
     assertEquals(0.0, PwmShooterAngleIO.scaleCalibratedFractionToPosition(0.0), 1e-9);
-    assertEquals(0.49, PwmShooterAngleIO.scaleCalibratedFractionToPosition(0.5), 1e-9);
-    assertEquals(0.98, PwmShooterAngleIO.scaleCalibratedFractionToPosition(1.0), 1e-9);
+    assertEquals(0.5, PwmShooterAngleIO.scaleCalibratedFractionToPosition(0.5), 1e-9);
+    assertEquals(1.0, PwmShooterAngleIO.scaleCalibratedFractionToPosition(1.0), 1e-9);
   }
 
   @Test
@@ -126,12 +126,21 @@ class FuelMechanismStateTest {
     assertEquals(10, CanIdConstants.INTAKE);
     assertEquals(21, CanIdConstants.FEEDER_H);
     assertEquals(22, CanIdConstants.FEEDER_V);
+    assertEquals(24, CanIdConstants.INTAKE_F);
     assertEquals(30, CanIdConstants.SHOOTER_ANGLE_ENCODER);
     assertEquals(0.70, FuelMechanismConstants.INTAKE_FORWARD_DUTY_CYCLE);
-    assertEquals(-0.30, FuelMechanismConstants.INTAKE_REVERSE_DUTY_CYCLE);
+    assertEquals(-1.00, FuelMechanismConstants.INTAKE_REVERSE_DUTY_CYCLE);
+    assertEquals(0.80, FuelMechanismConstants.INTAKE_RAMP_TIME_SECONDS);
     assertEquals(-1.0, FuelMechanismConstants.INTAKE_OUTPUT_SIGN);
+    assertEquals(0.05, FuelMechanismConstants.INTAKE_F_DEPLOY_DUTY_CYCLE);
+    assertEquals(-0.05, FuelMechanismConstants.INTAKE_F_RETRACT_DUTY_CYCLE);
+    assertEquals(1.0, FuelMechanismConstants.INTAKE_F_OUTPUT_SIGN);
     assertEquals(0.75, FuelMechanismConstants.FEEDER_FORWARD_DUTY_CYCLE);
-    assertEquals(-0.30, FuelMechanismConstants.FEEDER_REVERSE_DUTY_CYCLE);
+    assertEquals(-1.00, FuelMechanismConstants.FEEDER_REVERSE_DUTY_CYCLE);
+    assertEquals(0.10, FuelMechanismConstants.FEEDER_V_RAMP_START_DUTY_CYCLE);
+    assertEquals(0.40, FuelMechanismConstants.FEEDER_V_RAMP_MIDDLE_DUTY_CYCLE);
+    assertEquals(0.70, FuelMechanismConstants.FEEDER_V_RAMP_FINAL_DUTY_CYCLE);
+    assertEquals(0.30, FuelMechanismConstants.FEEDER_V_RAMP_STAGE_SECONDS);
     assertEquals(0.30, FuelMechanismConstants.FEEDER_H_JAM_CLEAR_DUTY_CYCLE);
     assertEquals(1.0, FuelMechanismConstants.FEEDER_H_JAM_CLEAR_PERIOD_SECONDS);
     assertEquals(0.50, FuelMechanismConstants.FEEDER_V_PULSE_DUTY_CYCLE);
@@ -150,6 +159,25 @@ class FuelMechanismStateTest {
     assertEquals("forward", io.output);
 
     intake.toggleIntake();
+    assertEquals(FuelIntakeSubsystem.Mode.STOPPED, intake.getMode());
+    assertEquals("stopped", io.output);
+  }
+
+  @Test
+  void intakeEjectingRunsOutwardClearsLatchAndStopsOnRelease() {
+    RecordingIntakeIO io = new RecordingIntakeIO();
+    FuelIntakeSubsystem intake = new FuelIntakeSubsystem(io);
+
+    intake.toggleIntake();
+    assertTrue(intake.isIntakeLatched());
+
+    intake.beginEjecting();
+    assertEquals(FuelIntakeSubsystem.Mode.EJECTING, intake.getMode());
+    assertFalse(intake.isIntakeLatched());
+    assertTrue(intake.isEjectingFuel());
+    assertEquals("reverse", io.output);
+
+    intake.endEjecting();
     assertEquals(FuelIntakeSubsystem.Mode.STOPPED, intake.getMode());
     assertEquals("stopped", io.output);
   }
@@ -194,6 +222,16 @@ class FuelMechanismStateTest {
     assertEquals(ShooterFeedSubsystem.Mode.SHOOTING, shooterFeed.getMode());
     assertEquals("forward", shooterIO.output);
     assertEquals("forward", feedIO.output);
+    assertEquals(0.75, feedIO.horizontalDutyCycle);
+    assertEquals(0.10, feedIO.verticalDutyCycle);
+
+    clock.nowSeconds = 2.30;
+    shooterFeed.updateVerticalFeedRamp();
+    assertEquals(0.40, feedIO.verticalDutyCycle);
+
+    clock.nowSeconds = 2.60;
+    shooterFeed.updateVerticalFeedRamp();
+    assertEquals(0.70, feedIO.verticalDutyCycle);
 
     shooterFeed.endShooting();
     assertEquals(ShooterFeedSubsystem.Mode.STOPPED, shooterFeed.getMode());
@@ -211,6 +249,8 @@ class FuelMechanismStateTest {
     assertEquals(ShooterFeedSubsystem.Mode.MANUAL_FEEDING, shooterFeed.getMode());
     assertEquals("stopped", shooterIO.output);
     assertEquals("forward", feedIO.output);
+    assertEquals(0.75, feedIO.horizontalDutyCycle);
+    assertEquals(0.10, feedIO.verticalDutyCycle);
 
     shooterFeed.endManualFeed();
     assertEquals(ShooterFeedSubsystem.Mode.STOPPED, shooterFeed.getMode());
@@ -248,6 +288,24 @@ class FuelMechanismStateTest {
     assertEquals(ShooterFeedSubsystem.Mode.STOPPED, shooterFeed.getMode());
     assertEquals(0.0, feedIO.horizontalDutyCycle);
     assertEquals(0.0, feedIO.verticalDutyCycle);
+  }
+
+  @Test
+  void horizontalEjectingRunsOnlyFeederHOutward() {
+    RecordingShooterIO shooterIO = new RecordingShooterIO();
+    RecordingFeedIO feedIO = new RecordingFeedIO();
+    ShooterFeedSubsystem shooterFeed = new ShooterFeedSubsystem(shooterIO, feedIO);
+
+    shooterFeed.beginHorizontalEjecting();
+    assertEquals(ShooterFeedSubsystem.Mode.HORIZONTAL_EJECTING, shooterFeed.getMode());
+    assertEquals("stopped", shooterIO.output);
+    assertEquals("horizontal-only", feedIO.output);
+    assertEquals(FuelMechanismConstants.FEEDER_REVERSE_DUTY_CYCLE, feedIO.horizontalDutyCycle);
+    assertEquals(0.0, feedIO.verticalDutyCycle);
+
+    shooterFeed.endHorizontalEjecting();
+    assertEquals(ShooterFeedSubsystem.Mode.STOPPED, shooterFeed.getMode());
+    assertEquals("stopped", feedIO.output);
   }
 
   @Test
@@ -290,24 +348,49 @@ class FuelMechanismStateTest {
   }
 
   @Test
+  void intakeDeployMovesInRequestedDirectionAndStopsOnRelease() {
+    RecordingIntakeDeployIO io = new RecordingIntakeDeployIO();
+    IntakeDeploySubsystem intakeDeploy = new IntakeDeploySubsystem(io);
+
+    intakeDeploy.beginDeploying();
+    assertEquals(IntakeDeploySubsystem.Motion.DEPLOYING, intakeDeploy.getMotion());
+    assertEquals("deploy", io.output);
+
+    intakeDeploy.stop();
+    assertEquals(IntakeDeploySubsystem.Motion.STOPPED, intakeDeploy.getMotion());
+    assertEquals("stopped", io.output);
+
+    intakeDeploy.beginRetracting();
+    assertEquals(IntakeDeploySubsystem.Motion.RETRACTING, intakeDeploy.getMotion());
+    assertEquals("retract", io.output);
+
+    intakeDeploy.stop();
+    assertEquals("stopped", io.output);
+  }
+
+  @Test
   void explicitModeStopResetsEveryMechanism() {
     FuelIntakeSubsystem intake = new FuelIntakeSubsystem(new RecordingIntakeIO());
     ShooterFeedSubsystem shooterFeed =
         new ShooterFeedSubsystem(new RecordingShooterIO(), new RecordingFeedIO());
     ShooterAngleSubsystem angle = new ShooterAngleSubsystem(new RecordingAngleIO());
+    IntakeDeploySubsystem intakeDeploy = new IntakeDeploySubsystem(new RecordingIntakeDeployIO());
 
     intake.toggleIntake();
     shooterFeed.beginShooting();
     angle.beginLoweringAngle();
+    intakeDeploy.beginDeploying();
 
     intake.stopAndReset();
     shooterFeed.stopAndReset();
     angle.stop();
+    intakeDeploy.stop();
 
     assertEquals(FuelIntakeSubsystem.Mode.STOPPED, intake.getMode());
     assertFalse(intake.isIntakeLatched());
     assertEquals(ShooterFeedSubsystem.Mode.STOPPED, shooterFeed.getMode());
     assertEquals(ShooterAngleSubsystem.Motion.STOPPED, angle.getMotion());
+    assertEquals(IntakeDeploySubsystem.Motion.STOPPED, intakeDeploy.getMotion());
   }
 
   @Test
@@ -411,6 +494,13 @@ class FuelMechanismStateTest {
     }
 
     @Override
+    public void runForward(double requestedVerticalDutyCycle) {
+      output = "forward";
+      horizontalDutyCycle = FuelMechanismConstants.FEEDER_FORWARD_DUTY_CYCLE;
+      verticalDutyCycle = requestedVerticalDutyCycle;
+    }
+
+    @Override
     public void runReverse() {
       output = "reverse";
       horizontalDutyCycle = -1.0;
@@ -455,6 +545,25 @@ class FuelMechanismStateTest {
     @Override
     public void extend() {
       output = "extend";
+    }
+
+    @Override
+    public void retract() {
+      output = "retract";
+    }
+
+    @Override
+    public void stop() {
+      output = "stopped";
+    }
+  }
+
+  private static final class RecordingIntakeDeployIO implements IntakeDeployIO {
+    private String output;
+
+    @Override
+    public void deploy() {
+      output = "deploy";
     }
 
     @Override

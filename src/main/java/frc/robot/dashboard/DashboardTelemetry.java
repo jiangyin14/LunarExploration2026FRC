@@ -28,6 +28,7 @@ public final class DashboardTelemetry {
     SmartDashboard.putNumber("Elastic/Robot/Team", TEAM_NUMBER);
     SmartDashboard.putString("Elastic/Links/PidTuner", PID_TUNER_URL);
     SmartDashboard.putString("Elastic/Links/RioUsbDriverView", DriverViewPublisher.RIO_USB_STREAM_URL);
+    SmartDashboard.putString("Elastic/Links/CV1DriverView", DriverViewPublisher.CV1_STREAM_URL);
     SmartDashboard.putString("Elastic/Links/CV1PhotonVision", VisionConstants.CV1_WEB_URL);
     SmartDashboard.putString("Elastic/Links/CV2PhotonVision", VisionConstants.CV2_WEB_URL);
     SmartDashboard.putBoolean("Elastic/Vision/RioUsbDriverViewReady", false);

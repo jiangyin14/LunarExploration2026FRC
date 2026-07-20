@@ -17,6 +17,7 @@ import com.ctre.phoenix6.swerve.SwerveModule.SteerRequestType;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.ForwardPerspectiveValue;
+import com.ctre.phoenix6.swerve.SwerveRequest.TargetDirectionPerspectiveValue;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
@@ -34,6 +35,7 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.FunctionalCommand;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.units.measure.Angle;
 import frc.robot.constants.OperatorConstants;
@@ -68,6 +70,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private static final String STARTUP_RELATIVE_HEADING_DEG_KEY =
       "Drive/Teleop/StartupRelativeHeadingDeg";
   private static final String GYRO_FAULT_LATCHED_KEY = "Drive/Teleop/GyroFaultLatched";
+  private static final String HEADING_HOLD_ACTIVE_KEY = "Drive/Teleop/HeadingHoldActive";
+  private static final String HEADING_HOLD_TARGET_DEG_KEY =
+      "Drive/Teleop/HeadingHoldTargetDeg";
+  private static final String HEADING_HOLD_ERROR_DEG_KEY =
+      "Drive/Teleop/HeadingHoldErrorDeg";
   private static final String GYRO_SPIN_ACTIVE_KEY = "Drive/Test/GyroSpinActive";
   private static final String GYRO_SPIN_RATE_DEG_PER_SEC_KEY = "Drive/Test/GyroSpinRateDegPerSec";
   private static final String GYRO_SPIN_TARGET_DEG_KEY = "Drive/Test/GyroSpinTargetDeg";
@@ -93,6 +100,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       new SwerveRequest.RobotCentric()
           .withDriveRequestType(TELEOP_DRIVE_REQUEST_TYPE)
           .withSteerRequestType(TELEOP_STEER_REQUEST_TYPE);
+  private final SwerveRequest.FieldCentricFacingAngle headingHoldRequest =
+      createHeadingHoldRequest();
   private final SwerveRequest.RobotCentric gyroPrecisionSpinRequest =
       new SwerveRequest.RobotCentric()
           .withDriveRequestType(TELEOP_DRIVE_REQUEST_TYPE)
@@ -133,6 +142,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private Notifier simNotifier;
   private double lastSimTimeSeconds;
   private double pigeonRawYawDegrees;
+  private boolean headingHoldActive;
+  private boolean headingHoldTargetCaptured;
+  private Rotation2d headingHoldTarget = Rotation2d.kZero;
   private boolean webPidTuningActive;
   private boolean gyroPrecisionSpinActive;
   private double gyroSpinStartTimeSeconds;
@@ -215,6 +227,36 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
               }
             })
         .withName("Safe Startup-Relative Field Centric Drive");
+  }
+
+  public Command safeStartupFieldHeadingHoldCommand(
+      DoubleSupplier velocityXSupplier,
+      DoubleSupplier velocityYSupplier,
+      BooleanSupplier driveEnabledSupplier) {
+    return new FunctionalCommand(
+            this::beginHeadingHold,
+            () ->
+                runHeadingHold(
+                    velocityXSupplier.getAsDouble(),
+                    velocityYSupplier.getAsDouble(),
+                    driveEnabledSupplier.getAsBoolean()),
+            interrupted -> endHeadingHold(),
+            () -> false,
+            this)
+        .withName("Safe Startup-Relative Heading Hold");
+  }
+
+  static SwerveRequest.FieldCentricFacingAngle createHeadingHoldRequest() {
+    return new SwerveRequest.FieldCentricFacingAngle()
+        .withDriveRequestType(TELEOP_DRIVE_REQUEST_TYPE)
+        .withSteerRequestType(TELEOP_STEER_REQUEST_TYPE)
+        .withForwardPerspective(ForwardPerspectiveValue.OperatorPerspective)
+        .withTargetDirectionPerspective(TargetDirectionPerspectiveValue.BlueAlliance)
+        .withHeadingPID(
+            OperatorConstants.HEADING_HOLD_KP,
+            OperatorConstants.HEADING_HOLD_KI,
+            OperatorConstants.HEADING_HOLD_KD)
+        .withMaxAbsRotationalRate(TunerConstants.kMaxAngularRateRadiansPerSecond);
   }
 
   public Command safeRobotCentricDriveCommand(
@@ -341,6 +383,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     SmartDashboard.putNumber(STARTUP_FORWARD_FIELD_DEG_KEY, 0.0);
     SmartDashboard.putNumber(STARTUP_RELATIVE_HEADING_DEG_KEY, 0.0);
     SmartDashboard.putBoolean(GYRO_FAULT_LATCHED_KEY, false);
+    SmartDashboard.putBoolean(HEADING_HOLD_ACTIVE_KEY, false);
+    SmartDashboard.putNumber(HEADING_HOLD_TARGET_DEG_KEY, 0.0);
+    SmartDashboard.putNumber(HEADING_HOLD_ERROR_DEG_KEY, 0.0);
     SmartDashboard.putBoolean(GYRO_SPIN_ACTIVE_KEY, false);
     SmartDashboard.putNumber(
         GYRO_SPIN_RATE_DEG_PER_SEC_KEY,
@@ -803,6 +848,48 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         startupFieldControlState.getStartupRelativeHeading(currentPoseHeading).getDegrees());
     SmartDashboard.putBoolean(
         GYRO_FAULT_LATCHED_KEY, startupFieldControlState.isGyroFaultLatched());
+    SmartDashboard.putBoolean(HEADING_HOLD_ACTIVE_KEY, headingHoldActive);
+    SmartDashboard.putNumber(HEADING_HOLD_TARGET_DEG_KEY, headingHoldTarget.getDegrees());
+    SmartDashboard.putNumber(
+        HEADING_HOLD_ERROR_DEG_KEY,
+        headingHoldActive ? headingHoldTarget.minus(currentPoseHeading).getDegrees() : 0.0);
+  }
+
+  private void beginHeadingHold() {
+    headingHoldTarget = getPose().getRotation();
+    headingHoldTargetCaptured = false;
+    teleopOmegaLimiter.reset(0.0);
+    headingHoldActive = true;
+  }
+
+  private void runHeadingHold(
+      double velocityXMetersPerSecond,
+      double velocityYMetersPerSecond,
+      boolean safetyTriggerHeld) {
+    if (!startupFieldControlState.allowDrive(safetyTriggerHeld)) {
+      resetTeleopLimiters();
+      setIdleControl();
+      return;
+    }
+
+    if (!headingHoldTargetCaptured) {
+      headingHoldTarget = getPose().getRotation();
+      headingHoldRequest.HeadingController.reset();
+      headingHoldTargetCaptured = true;
+    }
+
+    setControl(
+        headingHoldRequest
+            .withVelocityX(teleopXLimiter.calculate(velocityXMetersPerSecond))
+            .withVelocityY(teleopYLimiter.calculate(velocityYMetersPerSecond))
+            .withTargetDirection(headingHoldTarget));
+  }
+
+  private void endHeadingHold() {
+    headingHoldActive = false;
+    headingHoldTargetCaptured = false;
+    teleopOmegaLimiter.reset(0.0);
+    setIdleControl();
   }
 
   private void startSimThread() {

@@ -23,7 +23,7 @@ public class ShooterAngleSubsystem extends SubsystemBase {
   }
 
   public void beginLoweringAngle() {
-    setMotion(inputs.fullyExtended ? Motion.STOPPED : Motion.EXTENDING_LOWER_ANGLE);
+    setMotion(Motion.EXTENDING_LOWER_ANGLE);
   }
 
   public void beginRaisingAngle() {
@@ -72,8 +72,7 @@ public class ShooterAngleSubsystem extends SubsystemBase {
 
     if (!DriverStation.isTeleopEnabled() && motion != Motion.STOPPED) {
       stop();
-    } else if ((motion == Motion.EXTENDING_LOWER_ANGLE && inputs.fullyExtended)
-        || (motion == Motion.RETRACTING_HIGHER_ANGLE && inputs.fullyRetracted)) {
+    } else if (motion == Motion.RETRACTING_HIGHER_ANGLE && inputs.fullyRetracted) {
       stop();
     }
 

@@ -4,8 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
+import com.ctre.phoenix6.swerve.SwerveModule.SteerRequestType;
+import com.ctre.phoenix6.swerve.SwerveRequest.ForwardPerspectiveValue;
+import com.ctre.phoenix6.swerve.SwerveRequest.TargetDirectionPerspectiveValue;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import frc.robot.constants.OperatorConstants;
+import frc.robot.generated.TunerConstants;
 import org.junit.jupiter.api.Test;
 
 class StartupFieldControlStateTest {
@@ -75,5 +81,23 @@ class StartupFieldControlStateTest {
         ChassisSpeeds.fromFieldRelativeSpeeds(1.0, 0.0, 0.0, oneEightyDegreesFromStartup);
     assertEquals(-1.0, atOneEightyDegrees.vxMetersPerSecond, EPSILON);
     assertEquals(0.0, atOneEightyDegrees.vyMetersPerSecond, EPSILON);
+  }
+
+  @Test
+  void headingHoldUsesCtreFieldFacingRequestInTheCorrectReferenceFrames() {
+    var request = CommandSwerveDrivetrain.createHeadingHoldRequest();
+
+    assertEquals(DriveRequestType.Velocity, request.DriveRequestType);
+    assertEquals(SteerRequestType.MotionMagicExpo, request.SteerRequestType);
+    assertEquals(ForwardPerspectiveValue.OperatorPerspective, request.ForwardPerspective);
+    assertEquals(
+        TargetDirectionPerspectiveValue.BlueAlliance, request.TargetDirectionPerspective);
+    assertEquals(
+        TunerConstants.kMaxAngularRateRadiansPerSecond,
+        request.MaxAbsRotationalRate,
+        EPSILON);
+    assertEquals(OperatorConstants.HEADING_HOLD_KP, request.HeadingController.getP(), EPSILON);
+    assertEquals(OperatorConstants.HEADING_HOLD_KI, request.HeadingController.getI(), EPSILON);
+    assertEquals(OperatorConstants.HEADING_HOLD_KD, request.HeadingController.getD(), EPSILON);
   }
 }

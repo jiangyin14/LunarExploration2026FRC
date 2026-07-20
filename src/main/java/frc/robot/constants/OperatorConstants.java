@@ -10,6 +10,9 @@ public final class OperatorConstants {
   public static final boolean USE_VISION_POSE_FUSION = false;
   public static final double DRIVE_RAMP_TIME_SECONDS = 1.0;
   public static final double ROTATION_RAMP_TIME_SECONDS = 0.8;
+  public static final double HEADING_HOLD_KP = 4.5;
+  public static final double HEADING_HOLD_KI = 0.0;
+  public static final double HEADING_HOLD_KD = 0.15;
   public static final double TEST_DRIVE_MAX_SPEED_METERS_PER_SECOND = 0.35;
   public static final double TEST_DRIVE_MAX_ANGULAR_RATE_RADIANS_PER_SECOND = 0.50;
   public static final double TEST_GYRO_SPIN_RATE_RADIANS_PER_SECOND = Math.toRadians(18.0);

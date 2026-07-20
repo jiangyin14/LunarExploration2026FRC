@@ -46,6 +46,12 @@ public final class TalonFxFeedIO implements FeedIO {
   }
 
   @Override
+  public void runForward(double verticalDutyCycle) {
+    setHorizontalOutput(FuelMechanismConstants.FEEDER_FORWARD_DUTY_CYCLE);
+    setVerticalOutput(verticalDutyCycle);
+  }
+
+  @Override
   public void runReverse() {
     setOutputs(FuelMechanismConstants.FEEDER_REVERSE_DUTY_CYCLE);
   }

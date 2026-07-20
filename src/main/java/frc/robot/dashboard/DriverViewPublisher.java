@@ -9,11 +9,15 @@ import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.networktables.StringArrayPublisher;
 import edu.wpi.first.util.PixelFormat;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.robot.subsystems.vision.VisionConstants;
 
 public final class DriverViewPublisher {
   public static final String RIO_USB_NAME = "roboRIO USB Driver View";
   public static final String RIO_USB_ELASTIC_NAME = "RioUSB-DriverView-Elastic";
   public static final String RIO_USB_ELASTIC_TOPIC = "/CameraPublisher/" + RIO_USB_ELASTIC_NAME;
+  public static final String CV1_ELASTIC_NAME = "PhotonVision-CV1-DriverView-Elastic";
+  public static final String CV1_ELASTIC_TOPIC = "/CameraPublisher/" + CV1_ELASTIC_NAME;
+  public static final String CV1_STREAM_URL = VisionConstants.CV1_FRONT_STREAM_URL;
   public static final int RIO_USB_DEVICE = 0;
   public static final int RIO_USB_STREAM_PORT = 1189;
   public static final int RIO_USB_WIDTH = 320;
@@ -25,6 +29,7 @@ public final class DriverViewPublisher {
   private static UsbCamera rioUsbCamera;
   private static MjpegServer rioUsbServer;
   private static StringArrayPublisher rioUsbElasticStreams;
+  private static StringArrayPublisher cv1ElasticStreams;
   private static boolean initialized;
   private static boolean startupOk;
   private static String startupStatus = "Not initialized";
@@ -39,6 +44,7 @@ public final class DriverViewPublisher {
     publishStaticDashboardValues();
     publishUsbCameraInventory();
     rioUsbElasticStreams = publishMjpegStream(RIO_USB_ELASTIC_NAME, RIO_USB_STREAM_URL);
+    cv1ElasticStreams = publishMjpegStream(CV1_ELASTIC_NAME, CV1_STREAM_URL);
 
     try {
       rioUsbCamera = new UsbCamera(RIO_USB_NAME, RIO_USB_DEVICE);
@@ -86,6 +92,8 @@ public final class DriverViewPublisher {
     SmartDashboard.putString("DriverView/RioUsb/Name", RIO_USB_NAME);
     SmartDashboard.putString("DriverView/RioUsb/StreamUrl", RIO_USB_STREAM_URL);
     SmartDashboard.putString("DriverView/RioUsb/ElasticTopic", RIO_USB_ELASTIC_TOPIC);
+    SmartDashboard.putString("DriverView/CV1/StreamUrl", CV1_STREAM_URL);
+    SmartDashboard.putString("DriverView/CV1/ElasticTopic", CV1_ELASTIC_TOPIC);
     SmartDashboard.putNumber("DriverView/RioUsb/Device", RIO_USB_DEVICE);
     SmartDashboard.putNumber("DriverView/RioUsb/Port", RIO_USB_STREAM_PORT);
     SmartDashboard.putString(

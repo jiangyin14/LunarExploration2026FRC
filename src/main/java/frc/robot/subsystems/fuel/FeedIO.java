@@ -4,6 +4,11 @@ package frc.robot.subsystems.fuel;
 public interface FeedIO {
   default void runForward() {}
 
+  /** Runs Feeder-H forward at its configured output and Feeder-V at the requested ramp output. */
+  default void runForward(double verticalDutyCycle) {
+    runForward();
+  }
+
   default void runReverse() {}
 
   /** Runs only Feeder-H; Feeder-V must remain stopped. */

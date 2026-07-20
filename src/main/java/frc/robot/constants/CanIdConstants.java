@@ -22,6 +22,7 @@ public final class CanIdConstants {
   public static final int SHOOTER_S3 = 13;
   public static final int FEEDER_H = 21;
   public static final int FEEDER_V = 22;
+  public static final int INTAKE_F = 24;
   public static final int SHOOTER_ANGLE_ENCODER = 30;
 
   public static final int LF_ENCODER = 1;

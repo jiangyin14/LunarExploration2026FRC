@@ -28,14 +28,14 @@
             }
           },
           {
-            "title": "roboRIO USB Driver View",
+            "title": "PhotonVision CV1 Driver View",
             "x": 640.0,
             "y": 0.0,
             "width": 480.0,
             "height": 720.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
+              "topic": "/CameraPublisher/PhotonVision-CV1-DriverView-Elastic",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -566,14 +566,14 @@
             }
           },
           {
-            "title": "roboRIO USB Driver View",
+            "title": "PhotonVision CV1 Driver View",
             "x": 0.0,
             "y": 320.0,
             "width": 480.0,
             "height": 560.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
+              "topic": "/CameraPublisher/PhotonVision-CV1-DriverView-Elastic",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -582,14 +582,14 @@
             }
           },
           {
-            "title": "Rio USB Stream URL",
+            "title": "CV1 Stream URL",
             "x": 1120.0,
             "y": 640.0,
             "width": 800.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Links/RioUsbDriverView",
+              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
               "period": 0.2,
               "show_submit_button": false
             }
