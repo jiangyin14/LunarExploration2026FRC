@@ -2,10 +2,13 @@ package frc.robot.constants;
 
 public final class OperatorConstants {
   public static final int DRIVER_CONTROLLER_PORT = 2;
+  public static final int OPERATOR_CONTROLLER_PORT = 3;
   public static final double JOYSTICK_DEADBAND = 0.08;
-  public static final boolean REQUIRE_DRIVER_ENABLE_TRIGGER_FOR_DRIVE = true;
   public static final double DRIVER_ENABLE_TRIGGER_THRESHOLD = 0.25;
-  public static final boolean USE_GYRO_ASSISTED_DRIVE = false;
+  public static final double OPERATOR_AIM_TRIGGER_THRESHOLD = 0.25;
+  public static final double OPERATOR_SHOOT_TRIGGER_THRESHOLD = 0.25;
+  public static final double OPERATOR_AIM_MAX_ANGULAR_RATE_RADIANS_PER_SECOND =
+      Math.toRadians(90.0);
   public static final boolean USE_VISION_SUBSYSTEM = true;
   public static final boolean USE_VISION_POSE_FUSION = false;
   public static final double DRIVE_RAMP_TIME_SECONDS = 1.0;

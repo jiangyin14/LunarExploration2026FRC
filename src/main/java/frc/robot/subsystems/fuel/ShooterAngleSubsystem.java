@@ -3,6 +3,7 @@ package frc.robot.subsystems.fuel;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import java.util.function.BooleanSupplier;
 
 /** Controls the shooter angle actuator with semantic extend/retract commands. */
 public class ShooterAngleSubsystem extends SubsystemBase {
@@ -13,12 +14,18 @@ public class ShooterAngleSubsystem extends SubsystemBase {
   }
 
   private final ShooterAngleIO io;
+  private final BooleanSupplier outputEnabledSupplier;
   private final ShooterAngleIO.Inputs inputs = new ShooterAngleIO.Inputs();
   private Motion motion = Motion.STOPPED;
   private String lastCalibrationResult = "NOT_REQUESTED";
 
   public ShooterAngleSubsystem(ShooterAngleIO io) {
+    this(io, () -> true);
+  }
+
+  public ShooterAngleSubsystem(ShooterAngleIO io, BooleanSupplier outputEnabledSupplier) {
     this.io = io;
+    this.outputEnabledSupplier = outputEnabledSupplier;
     applyMotion();
   }
 
@@ -70,13 +77,16 @@ public class ShooterAngleSubsystem extends SubsystemBase {
   public void periodic() {
     io.updateInputs(inputs);
 
-    if (!DriverStation.isTeleopEnabled() && motion != Motion.STOPPED) {
+    boolean outputEnabled =
+        DriverStation.isTeleopEnabled() && outputEnabledSupplier.getAsBoolean();
+    if (!outputEnabled && motion != Motion.STOPPED) {
       stop();
     } else if (motion == Motion.RETRACTING_HIGHER_ANGLE && inputs.fullyRetracted) {
       stop();
     }
 
     SmartDashboard.putString("Fuel/ShooterAngle/Motion", motion.name());
+    SmartDashboard.putBoolean("Fuel/ShooterAngle/GlobalEnable", outputEnabled);
     SmartDashboard.putBoolean("Fuel/ShooterAngle/HardwareBound", inputs.hardwareBound);
     SmartDashboard.putBoolean(
         "Fuel/ShooterAngle/CANcoderValid", inputs.absolutePositionValid);

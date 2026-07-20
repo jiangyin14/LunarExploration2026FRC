@@ -107,14 +107,14 @@
             }
           },
           {
-            "title": "Right Trigger",
+            "title": "Global Enable (Driver RT)",
             "x": 1600.0,
             "y": 160.0,
             "width": 320.0,
             "height": 160.0,
             "type": "Boolean Box",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Drive/RightTriggerEnable",
+              "topic": "/SmartDashboard/Elastic/Drive/GlobalEnable",
               "period": 0.06,
               "true_color": 4278255360,
               "false_color": 4294901760,
@@ -208,7 +208,7 @@
             }
           },
           {
-            "title": "USB Order 2",
+            "title": "USB 2 Driver Controller",
             "x": 1520.0,
             "y": 480.0,
             "width": 400.0,
@@ -318,6 +318,76 @@
               "false_color": 4294901760,
               "true_icon": "Checkmark",
               "false_icon": "X"
+            }
+          },
+          {
+            "title": "USB 3 Operator Controller",
+            "x": 0.0,
+            "y": 880.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/USB/OperatorController",
+              "period": 0.2,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Drive Control Owner",
+            "x": 480.0,
+            "y": 880.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/ControlOwner",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Operator Aim",
+            "x": 960.0,
+            "y": 880.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Drive/OperatorAimActive",
+              "period": 0.06,
+              "true_color": 4278255360,
+              "false_color": 4286611584,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Operator Shoot",
+            "x": 1280.0,
+            "y": 880.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/Fuel/OperatorShootRequested",
+              "period": 0.06,
+              "true_color": 4294901760,
+              "false_color": 4286611584,
+              "true_icon": "Exclamation",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "USB 2 Driver Controller",
+            "x": 1600.0,
+            "y": 880.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/USB/DriverController",
+              "period": 0.2,
+              "show_submit_button": false
             }
           }
         ]
@@ -429,14 +499,14 @@
             }
           },
           {
-            "title": "Right Trigger",
+            "title": "Global Enable (Driver RT)",
             "x": 1200.0,
             "y": 160.0,
             "width": 240.0,
             "height": 160.0,
             "type": "Boolean Box",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Drive/RightTriggerEnable",
+              "topic": "/SmartDashboard/Elastic/Drive/GlobalEnable",
               "period": 0.06,
               "true_color": 4278255360,
               "false_color": 4294901760,
@@ -532,14 +602,14 @@
             }
           },
           {
-            "title": "PID Tuner URL",
+            "title": "USB 3 Operator Controller",
             "x": 1520.0,
             "y": 480.0,
             "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Links/PidTuner",
+              "topic": "/SmartDashboard/Elastic/USB/OperatorController",
               "period": 0.2,
               "show_submit_button": false
             }
@@ -772,14 +842,14 @@
             }
           },
           {
-            "title": "Right Trigger",
+            "title": "Global Enable (Driver RT)",
             "x": 960.0,
             "y": 160.0,
             "width": 240.0,
             "height": 160.0,
             "type": "Boolean Box",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Drive/RightTriggerEnable",
+              "topic": "/SmartDashboard/Elastic/Drive/GlobalEnable",
               "period": 0.06,
               "true_color": 4278255360,
               "false_color": 4294901760,
@@ -913,14 +983,14 @@
             }
           },
           {
-            "title": "USB Order 2",
+            "title": "USB 3 Operator Controller",
             "x": 1440.0,
             "y": 720.0,
             "width": 480.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/USB/DriverController",
+              "topic": "/SmartDashboard/Elastic/USB/OperatorController",
               "period": 0.2,
               "show_submit_button": false
             }

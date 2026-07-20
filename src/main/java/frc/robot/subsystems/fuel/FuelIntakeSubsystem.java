@@ -15,7 +15,7 @@ public class FuelIntakeSubsystem extends SubsystemBase {
   }
 
   private final IntakeIO io;
-  private final BooleanSupplier safetyTriggerHeld;
+  private final BooleanSupplier globalEnableHeld;
   private boolean intakeLatched;
   private Mode mode = Mode.STOPPED;
 
@@ -23,9 +23,9 @@ public class FuelIntakeSubsystem extends SubsystemBase {
     this(io, () -> true);
   }
 
-  public FuelIntakeSubsystem(IntakeIO io, BooleanSupplier safetyTriggerHeld) {
+  public FuelIntakeSubsystem(IntakeIO io, BooleanSupplier globalEnableHeld) {
     this.io = io;
-    this.safetyTriggerHeld = safetyTriggerHeld;
+    this.globalEnableHeld = globalEnableHeld;
     applyMode();
   }
 
@@ -70,7 +70,7 @@ public class FuelIntakeSubsystem extends SubsystemBase {
 
   @Override
   public void periodic() {
-    boolean outputEnabled = DriverStation.isTeleopEnabled() && safetyTriggerHeld.getAsBoolean();
+    boolean outputEnabled = DriverStation.isTeleopEnabled() && globalEnableHeld.getAsBoolean();
     if (!outputEnabled && mode != Mode.STOPPED) {
       stopAndReset();
     }
@@ -81,6 +81,7 @@ public class FuelIntakeSubsystem extends SubsystemBase {
     SmartDashboard.putBoolean("Fuel/Intake/Latched", intakeLatched);
     SmartDashboard.putBoolean("Fuel/Intake/Ejecting", isEjectingFuel());
     SmartDashboard.putBoolean("Fuel/Intake/SafetyTriggerHeld", outputEnabled);
+    SmartDashboard.putBoolean("Fuel/Intake/GlobalEnable", outputEnabled);
     SmartDashboard.putBoolean("Fuel/Intake/HardwareBound", io.isHardwareBound());
     SmartDashboard.putString("Fuel/Intake/MotorModel", io.getMotorModel());
     SmartDashboard.putNumber("Fuel/Intake/TargetDutyCycle", io.getTargetDutyCycle());
