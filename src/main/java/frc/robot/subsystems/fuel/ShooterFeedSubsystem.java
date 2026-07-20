@@ -213,6 +213,12 @@ public class ShooterFeedSubsystem extends SubsystemBase {
         "Fuel/Feed/HorizontalAppliedDutyCycle", feedIO.getHorizontalAppliedDutyCycle());
     SmartDashboard.putNumber(
         "Fuel/Feed/VerticalAppliedDutyCycle", feedIO.getVerticalAppliedDutyCycle());
+    SmartDashboard.putBoolean("Fuel/Feed/FOCRequested", feedIO.isFocRequested());
+    SmartDashboard.putNumber("Fuel/Feed/ProDeviceCount", feedIO.getProDeviceCount());
+    SmartDashboard.putNumber(
+        "Fuel/Feed/ProLicensedDeviceCount", feedIO.getProLicensedDeviceCount());
+    SmartDashboard.putBoolean(
+        "Fuel/Feed/UnlicensedFeatureFault", feedIO.hasUnlicensedFeatureFault());
   }
 
   private void setMode(Mode newMode) {

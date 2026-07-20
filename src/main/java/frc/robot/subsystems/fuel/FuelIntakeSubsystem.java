@@ -83,9 +83,17 @@ public class FuelIntakeSubsystem extends SubsystemBase {
     SmartDashboard.putBoolean("Fuel/Intake/SafetyTriggerHeld", outputEnabled);
     SmartDashboard.putBoolean("Fuel/Intake/GlobalEnable", outputEnabled);
     SmartDashboard.putBoolean("Fuel/Intake/HardwareBound", io.isHardwareBound());
+    SmartDashboard.putBoolean("Fuel/Intake/CANOnline", io.isConnected());
+    SmartDashboard.putString("Fuel/Intake/HardwareStatus", io.getHardwareStatus());
     SmartDashboard.putString("Fuel/Intake/MotorModel", io.getMotorModel());
     SmartDashboard.putNumber("Fuel/Intake/TargetDutyCycle", io.getTargetDutyCycle());
     SmartDashboard.putNumber("Fuel/Intake/AppliedDutyCycle", io.getAppliedDutyCycle());
+    SmartDashboard.putBoolean("Fuel/Intake/FOCRequested", io.isFocRequested());
+    SmartDashboard.putNumber("Fuel/Intake/ProDeviceCount", io.getProDeviceCount());
+    SmartDashboard.putNumber(
+        "Fuel/Intake/ProLicensedDeviceCount", io.getProLicensedDeviceCount());
+    SmartDashboard.putBoolean(
+        "Fuel/Intake/UnlicensedFeatureFault", io.hasUnlicensedFeatureFault());
     SmartDashboard.putNumber(
         "Fuel/Intake/RampTimeSeconds", FuelMechanismConstants.INTAKE_RAMP_TIME_SECONDS);
   }

@@ -5,6 +5,7 @@ import static edu.wpi.first.units.Units.Rotations;
 import static edu.wpi.first.units.Units.RotationsPerSecond;
 import static edu.wpi.first.units.Units.Volts;
 
+import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.controls.PositionVoltage;
@@ -47,7 +48,9 @@ import frc.robot.tuning.PidTuningTelemetry;
 import frc.robot.tuning.SwervePidTuningService;
 import frc.robot.tuning.TuningMotorTarget;
 import frc.robot.tuning.TuningOutputMode;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
@@ -87,6 +90,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private static final String GYRO_SPIN_CENTER_Y_KEY = "Drive/Test/GyroSpinCenterYOffsetMeters";
   private static final String GYRO_PIGEON_X_OFFSET_KEY = "Drive/Test/GyroPigeonXOffsetMeters";
   private static final String GYRO_PIGEON_Y_OFFSET_KEY = "Drive/Test/GyroPigeonYOffsetMeters";
+  private static final String PRO_PREFIX = "Drive/Pro/";
   private static final Translation2d ROBOT_CENTER = new Translation2d();
   private static final double PIGEON_SIGNAL_TIMEOUT_SECONDS = 0.100;
   private static final DriveRequestType TELEOP_DRIVE_REQUEST_TYPE = DriveRequestType.Velocity;
@@ -139,6 +143,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   private final StartupFieldControlState startupFieldControlState =
       new StartupFieldControlState(PIGEON_SIGNAL_TIMEOUT_SECONDS);
   private final StatusSignal<Angle> pigeonYawSignal;
+  private final List<StatusSignal<Boolean>> proLicenseSignals = new ArrayList<>();
+  private final List<StatusSignal<Boolean>> unlicensedFeatureFaultSignals = new ArrayList<>();
+  private final List<StatusSignal<Boolean>> fusedEncoderFallbackFaultSignals = new ArrayList<>();
   private final PIDController gyroSpinHeadingController =
       new PIDController(
           OperatorConstants.TEST_GYRO_SPIN_HEADING_KP,
@@ -162,6 +169,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     pigeonYawSignal = getPigeon2().getYaw(false).clone();
     gyroSpinHeadingController.enableContinuousInput(-Math.PI, Math.PI);
     gyroSpinHeadingController.setTolerance(Math.toRadians(1.0));
+    configurePhoenixProTelemetry();
     configureSingleMotorDashboard();
     if (Utils.isSimulation()) {
       startSimThread();
@@ -830,6 +838,57 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
   @Override
   public void periodic() {
     updateStartupFieldReference();
+    publishPhoenixProTelemetry();
+  }
+
+  private void configurePhoenixProTelemetry() {
+    for (int moduleIndex = 0; moduleIndex < getModules().length; moduleIndex++) {
+      TalonFX driveMotor = getModule(moduleIndex).getDriveMotor();
+      TalonFX steerMotor = getModule(moduleIndex).getSteerMotor();
+      proLicenseSignals.add(driveMotor.getIsProLicensed(false));
+      proLicenseSignals.add(steerMotor.getIsProLicensed(false));
+      proLicenseSignals.add(getModule(moduleIndex).getEncoder().getIsProLicensed(false));
+      unlicensedFeatureFaultSignals.add(driveMotor.getFault_UnlicensedFeatureInUse(false));
+      unlicensedFeatureFaultSignals.add(steerMotor.getFault_UnlicensedFeatureInUse(false));
+      fusedEncoderFallbackFaultSignals.add(
+          steerMotor.getFault_UsingFusedCANcoderWhileUnlicensed(false));
+    }
+    proLicenseSignals.add(getPigeon2().getIsProLicensed(false));
+
+    List<BaseStatusSignal> telemetrySignals = new ArrayList<>();
+    telemetrySignals.addAll(proLicenseSignals);
+    telemetrySignals.addAll(unlicensedFeatureFaultSignals);
+    telemetrySignals.addAll(fusedEncoderFallbackFaultSignals);
+    BaseStatusSignal.setUpdateFrequencyForAll(1.0, telemetrySignals);
+
+    SmartDashboard.putBoolean(PRO_PREFIX + "FusedCANcoderRequested", true);
+    SmartDashboard.putString(
+        PRO_PREFIX + "DriveOutputMode",
+        "Voltage closed-loop; TorqueCurrentFOC requires drivetrain retuning");
+    SmartDashboard.putString(
+        PRO_PREFIX + "UnavailableOnRioCan",
+        "CANivore timesync and Dynamic Motion Magic are intentionally disabled");
+  }
+
+  private void publishPhoenixProTelemetry() {
+    int licensedDeviceCount =
+        (int)
+            proLicenseSignals.stream()
+                .filter(signal -> Boolean.TRUE.equals(signal.getValue()))
+                .count();
+    boolean unlicensedFeatureFault =
+        unlicensedFeatureFaultSignals.stream()
+            .anyMatch(signal -> Boolean.TRUE.equals(signal.getValue()));
+    boolean fusedEncoderFallbackFault =
+        fusedEncoderFallbackFaultSignals.stream()
+            .anyMatch(signal -> Boolean.TRUE.equals(signal.getValue()));
+
+    SmartDashboard.putNumber(PRO_PREFIX + "LicensedDeviceCount", licensedDeviceCount);
+    SmartDashboard.putNumber(PRO_PREFIX + "DeviceCount", proLicenseSignals.size());
+    SmartDashboard.putBoolean(
+        PRO_PREFIX + "AllDevicesLicensed", licensedDeviceCount == proLicenseSignals.size());
+    SmartDashboard.putBoolean(PRO_PREFIX + "UnlicensedFeatureFault", unlicensedFeatureFault);
+    SmartDashboard.putBoolean(PRO_PREFIX + "FusedCANcoderFallbackFault", fusedEncoderFallbackFault);
   }
 
   private void updateStartupFieldReference() {

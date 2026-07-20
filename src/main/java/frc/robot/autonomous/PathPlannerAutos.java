@@ -6,31 +6,44 @@ import com.pathplanner.lib.commands.PathPlannerAuto;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
+import com.pathplanner.lib.path.GoalEndState;
+import com.pathplanner.lib.path.IdealStartingState;
+import com.pathplanner.lib.path.PathPlannerPath;
+import com.pathplanner.lib.path.Waypoint;
 import com.pathplanner.lib.util.DriveFeedforwards;
-import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
+import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.CommandSwerveDrivetrain;
+import java.util.List;
 import java.util.Optional;
 
 /** Configures PathPlanner and exposes every deployed PathPlanner auto to the dashboard chooser. */
 public final class PathPlannerAutos {
   private static final String STATUS_KEY = "Auto/PathPlannerStatus";
-  private static final String SPIN_ACTIVE_KEY = "Auto/ClockwiseSpinActive";
+  private static final String SPIN_ACTIVE_KEY = "Auto/SpinActive";
+  private static final String SPIN_PERCENT_KEY = "Auto/SpinPercent";
+  private static final String SPIN_RATE_KEY = "Auto/SpinRateDegPerSec";
+  private static final String SPIN_DIRECTION_KEY = "Auto/SpinDirection";
   private static final String START_CLOCKWISE_SPIN_COMMAND = "Start Clockwise Auto Spin";
-  // At the 3.7 m/s blocking speed this leaves about 5% module-speed headroom.
-  private static final double CLOCKWISE_SPIN_RATE_RADIANS_PER_SECOND = Math.toRadians(220.0);
-  private static final double CLOCKWISE_SPIN_ACCEL_RADIANS_PER_SECOND_SQUARED =
-      Math.toRadians(450.0);
+  private static final String START_COUNTERCLOCKWISE_SPIN_COMMAND =
+      "Start Counterclockwise Auto Spin";
+  private static final String LEFT_START_AUTO_NAME = "\u5de6\u5f00";
+  private static final String RIGHT_START_AUTO_NAME = "\u53f3\u5f00";
+  private static final int SHUTTLE_WAYPOINT_INDEX = 7;
+  private static final double AUTO_SPIN_PERCENT = 0.60;
+  private static final double AUTO_SPIN_RATE_RADIANS_PER_SECOND =
+      TunerConstants.kMaxAngularRateRadiansPerSecond * AUTO_SPIN_PERCENT;
   private static final PIDConstants TRANSLATION_PID = new PIDConstants(5.0, 0.0, 0.0);
   private static final PIDConstants ROTATION_PID = new PIDConstants(5.0, 0.0, 0.0);
-  private static final SlewRateLimiter clockwiseSpinLimiter =
-      new SlewRateLimiter(CLOCKWISE_SPIN_ACCEL_RADIANS_PER_SECOND_SQUARED);
-  private static boolean clockwiseSpinActive;
+  private static boolean autoSpinActive;
+  private static double signedAutoSpinRateRadiansPerSecond;
 
   public record AutoSelection(
       String name, Command command, Optional<Pose2d> blueStartingPose) {}
@@ -51,7 +64,7 @@ public final class PathPlannerAutos {
               drivetrain.driveRobotRelative(
                   speeds,
                   selectAutoFeedforwards(
-                      clockwiseSpinActive, feedforwards, zeroSpinFeedforwards)),
+                      autoSpinActive, feedforwards, zeroSpinFeedforwards)),
           new PPHolonomicDriveController(TRANSLATION_PID, ROTATION_PID),
           robotConfig,
           PathPlannerAutos::shouldFlipPath,
@@ -61,13 +74,17 @@ public final class PathPlannerAutos {
       for (String autoName : autoNames) {
         PathPlannerAuto pathPlannerAuto = new PathPlannerAuto(autoName);
         Command auto =
-            pathPlannerAuto
-                .beforeStarting(PathPlannerAutos::stopClockwiseSpin)
-                .finallyDo(interrupted -> stopClockwiseSpin());
-        chooser.addOption(
-            autoName,
+            buildAutoCommand(autoName, pathPlannerAuto)
+                .beforeStarting(PathPlannerAutos::stopAutoSpin)
+                .finallyDo(
+                    interrupted -> {
+                      stopAutoSpin();
+                      drivetrain.setIdleControl();
+                    });
+        AutoSelection selection =
             new AutoSelection(
-                autoName, auto, Optional.ofNullable(pathPlannerAuto.getStartingPose())));
+                autoName, auto, Optional.ofNullable(pathPlannerAuto.getStartingPose()));
+        chooser.addOption(autoDisplayName(autoName), selection);
       }
       SmartDashboard.putString(
           STATUS_KEY, "Ready (" + autoNames.size() + " PathPlanner auto(s))");
@@ -82,27 +99,111 @@ public final class PathPlannerAutos {
     return new AutoSelection("Do Nothing", Commands.none(), Optional.empty());
   }
 
+  static String autoDisplayName(String autoName) {
+    return switch (autoName) {
+      case LEFT_START_AUTO_NAME -> "Left Go";
+      case RIGHT_START_AUTO_NAME -> "Right Go";
+      default -> autoName;
+    };
+  }
+
   private static void registerNamedCommands() {
     NamedCommands.registerCommand(
         START_CLOCKWISE_SPIN_COMMAND,
-        Commands.runOnce(PathPlannerAutos::startClockwiseSpin)
+        Commands.runOnce(() -> startAutoSpin(-1.0))
             .withName(START_CLOCKWISE_SPIN_COMMAND));
-    stopClockwiseSpin();
+    NamedCommands.registerCommand(
+        START_COUNTERCLOCKWISE_SPIN_COMMAND,
+        Commands.runOnce(() -> startAutoSpin(1.0))
+            .withName(START_COUNTERCLOCKWISE_SPIN_COMMAND));
+    stopAutoSpin();
   }
 
-  private static void startClockwiseSpin() {
-    clockwiseSpinLimiter.reset(0.0);
-    clockwiseSpinActive = true;
+  private static void startAutoSpin(double direction) {
+    signedAutoSpinRateRadiansPerSecond =
+        Math.copySign(AUTO_SPIN_RATE_RADIANS_PER_SECOND, direction);
+    autoSpinActive = true;
     PPHolonomicDriveController.overrideRotationFeedback(
-        () -> clockwiseSpinLimiter.calculate(-CLOCKWISE_SPIN_RATE_RADIANS_PER_SECOND));
+        () -> signedAutoSpinRateRadiansPerSecond);
     SmartDashboard.putBoolean(SPIN_ACTIVE_KEY, true);
+    SmartDashboard.putNumber(SPIN_PERCENT_KEY, AUTO_SPIN_PERCENT);
+    SmartDashboard.putNumber(SPIN_RATE_KEY, Math.toDegrees(signedAutoSpinRateRadiansPerSecond));
+    SmartDashboard.putString(
+        SPIN_DIRECTION_KEY, direction < 0.0 ? "CLOCKWISE" : "COUNTERCLOCKWISE");
   }
 
-  private static void stopClockwiseSpin() {
+  private static void stopAutoSpin() {
     PPHolonomicDriveController.clearRotationFeedbackOverride();
-    clockwiseSpinLimiter.reset(0.0);
-    clockwiseSpinActive = false;
+    autoSpinActive = false;
+    signedAutoSpinRateRadiansPerSecond = 0.0;
     SmartDashboard.putBoolean(SPIN_ACTIVE_KEY, false);
+    SmartDashboard.putString(SPIN_DIRECTION_KEY, "STOPPED");
+  }
+
+  private static Command buildAutoCommand(String autoName, PathPlannerAuto pathPlannerAuto)
+      throws Exception {
+    if (!LEFT_START_AUTO_NAME.equals(autoName) && !RIGHT_START_AUTO_NAME.equals(autoName)) {
+      return pathPlannerAuto;
+    }
+
+    List<PathPlannerPath> shuttlePaths = createShuttlePaths(PathPlannerPath.fromPathFile(autoName));
+    return Commands.sequence(
+            pathPlannerAuto,
+            Commands.repeatingSequence(
+                AutoBuilder.followPath(shuttlePaths.get(0)),
+                AutoBuilder.followPath(shuttlePaths.get(1))))
+        .withName(autoDisplayName(autoName) + " with waypoint 7 shuttle");
+  }
+
+  /** Builds endpoint-to-waypoint-7 and waypoint-7-to-endpoint legs for the left auto. */
+  static List<PathPlannerPath> createShuttlePaths(PathPlannerPath sourcePath) {
+    List<Waypoint> sourceWaypoints = sourcePath.getWaypoints();
+    if (sourceWaypoints.size() <= SHUTTLE_WAYPOINT_INDEX + 1) {
+      throw new IllegalArgumentException(
+          "Shuttle auto requires waypoint 7 followed by a distinct endpoint");
+    }
+
+    Translation2d waypoint7 = sourceWaypoints.get(SHUTTLE_WAYPOINT_INDEX).anchor();
+    Translation2d endpoint = sourceWaypoints.get(sourceWaypoints.size() - 1).anchor();
+    Rotation2d robotRotation = sourcePath.getGoalEndState().rotation();
+
+    PathPlannerPath endpointToWaypoint7 =
+        createStraightShuttleLeg(
+            "Left shuttle endpoint to waypoint 7",
+            endpoint,
+            waypoint7,
+            robotRotation,
+            sourcePath);
+    PathPlannerPath waypoint7ToEndpoint =
+        createStraightShuttleLeg(
+            "Left shuttle waypoint 7 to endpoint",
+            waypoint7,
+            endpoint,
+            robotRotation,
+            sourcePath);
+    return List.of(endpointToWaypoint7, waypoint7ToEndpoint);
+  }
+
+  private static PathPlannerPath createStraightShuttleLeg(
+      String name,
+      Translation2d start,
+      Translation2d end,
+      Rotation2d robotRotation,
+      PathPlannerPath sourcePath) {
+    Rotation2d travelHeading = end.minus(start).getAngle();
+    PathPlannerPath path =
+        new PathPlannerPath(
+            PathPlannerPath.waypointsFromPoses(
+                new Pose2d(start, travelHeading), new Pose2d(end, travelHeading)),
+            sourcePath.getGlobalConstraints(),
+            new IdealStartingState(0.0, robotRotation),
+            new GoalEndState(0.0, robotRotation));
+    path.name = name;
+    return path;
+  }
+
+  static double autoSpinRateRadiansPerSecond() {
+    return AUTO_SPIN_RATE_RADIANS_PER_SECOND;
   }
 
   /**

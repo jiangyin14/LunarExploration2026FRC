@@ -1,7 +1,9 @@
 package frc.robot.subsystems.fuel;
 
 import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.DutyCycleOut;
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -16,7 +18,11 @@ public final class TalonFxIntakeDeployIO implements IntakeDeployIO {
       new CANBus(CanIdConstants.MECHANISM_CAN_BUS);
 
   private final TalonFX motor = new TalonFX(CanIdConstants.INTAKE_F, MECHANISM_CAN_BUS);
-  private final DutyCycleOut dutyCycleRequest = new DutyCycleOut(0.0).withEnableFOC(false);
+  private final DutyCycleOut dutyCycleRequest =
+      new DutyCycleOut(0.0).withEnableFOC(FuelMechanismConstants.INTAKE_F_ENABLE_FOC);
+  private final StatusSignal<Boolean> proLicensedSignal = motor.getIsProLicensed(false);
+  private final StatusSignal<Boolean> unlicensedFeatureFaultSignal =
+      motor.getFault_UnlicensedFeatureInUse(false);
   private double appliedDutyCycle;
 
   public TalonFxIntakeDeployIO() {
@@ -31,6 +37,8 @@ public final class TalonFxIntakeDeployIO implements IntakeDeployIO {
 
     applyConfiguration(config);
     motor.optimizeBusUtilization();
+    BaseStatusSignal.setUpdateFrequencyForAll(
+        1.0, proLicensedSignal, unlicensedFeatureFaultSignal);
     stop();
   }
 
@@ -62,6 +70,26 @@ public final class TalonFxIntakeDeployIO implements IntakeDeployIO {
   @Override
   public String getMotorModel() {
     return "Talon FX";
+  }
+
+  @Override
+  public int getProDeviceCount() {
+    return 1;
+  }
+
+  @Override
+  public int getProLicensedDeviceCount() {
+    return Boolean.TRUE.equals(proLicensedSignal.getValue()) ? 1 : 0;
+  }
+
+  @Override
+  public boolean isFocRequested() {
+    return FuelMechanismConstants.INTAKE_F_ENABLE_FOC;
+  }
+
+  @Override
+  public boolean hasUnlicensedFeatureFault() {
+    return Boolean.TRUE.equals(unlicensedFeatureFaultSignal.getValue());
   }
 
   private void setOutput(double requestedDutyCycle) {
