@@ -3,6 +3,7 @@ package frc.robot.subsystems.fuel;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import java.util.function.BooleanSupplier;
 
 /** Provides hold-to-run deployment control for the chain-driven Intake-F mechanism. */
 public class IntakeDeploySubsystem extends SubsystemBase {
@@ -13,10 +14,16 @@ public class IntakeDeploySubsystem extends SubsystemBase {
   }
 
   private final IntakeDeployIO io;
+  private final BooleanSupplier outputEnabledSupplier;
   private Motion motion = Motion.STOPPED;
 
   public IntakeDeploySubsystem(IntakeDeployIO io) {
+    this(io, () -> true);
+  }
+
+  public IntakeDeploySubsystem(IntakeDeployIO io, BooleanSupplier outputEnabledSupplier) {
     this.io = io;
+    this.outputEnabledSupplier = outputEnabledSupplier;
     applyMotion();
   }
 
@@ -38,11 +45,14 @@ public class IntakeDeploySubsystem extends SubsystemBase {
 
   @Override
   public void periodic() {
-    if (!DriverStation.isTeleopEnabled() && motion != Motion.STOPPED) {
+    boolean outputEnabled =
+        DriverStation.isTeleopEnabled() && outputEnabledSupplier.getAsBoolean();
+    if (!outputEnabled && motion != Motion.STOPPED) {
       stop();
     }
 
     SmartDashboard.putString("Fuel/IntakeF/Motion", motion.name());
+    SmartDashboard.putBoolean("Fuel/IntakeF/GlobalEnable", outputEnabled);
     SmartDashboard.putBoolean("Fuel/IntakeF/HardwareBound", io.isHardwareBound());
     SmartDashboard.putString("Fuel/IntakeF/MotorModel", io.getMotorModel());
     SmartDashboard.putNumber("Fuel/IntakeF/AppliedDutyCycle", io.getAppliedDutyCycle());

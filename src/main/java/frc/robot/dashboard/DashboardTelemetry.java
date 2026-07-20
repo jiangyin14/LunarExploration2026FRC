@@ -8,6 +8,7 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.robot.constants.OperatorConstants;
 import frc.robot.subsystems.vision.VisionConstants;
 import frc.robot.subsystems.vision.VisionCoprocessorConfig;
 import java.util.ArrayList;
@@ -18,7 +19,6 @@ import java.util.Optional;
 public final class DashboardTelemetry {
   private static final String PID_TUNER_URL = "http://10.99.99.2:5800/";
   private static final int TEAM_NUMBER = 9999;
-  private static final int DRIVER_CONTROLLER_PORT = 2;
   private static final String ELASTIC_VISION_PREFIX = "Elastic/Vision/";
 
   private final Field2d field = new Field2d();
@@ -33,15 +33,28 @@ public final class DashboardTelemetry {
     SmartDashboard.putString("Elastic/Links/CV2PhotonVision", VisionConstants.CV2_WEB_URL);
     SmartDashboard.putBoolean("Elastic/Vision/RioUsbDriverViewReady", false);
     SmartDashboard.putBoolean("Elastic/Robot/RobotCode", true);
-    SmartDashboard.putString("Elastic/USB/DriverPort", "USB 2");
+    SmartDashboard.putString(
+        "Elastic/USB/DriverPort", "USB " + OperatorConstants.DRIVER_CONTROLLER_PORT);
+    SmartDashboard.putString(
+        "Elastic/USB/OperatorPort", "USB " + OperatorConstants.OPERATOR_CONTROLLER_PORT);
     publishVisionCoprocessorStaticMetadata();
   }
 
-  public void update(Pose2d pose, ChassisSpeeds speeds, boolean rightTriggerEnabled) {
+  public void update(
+      Pose2d pose,
+      ChassisSpeeds speeds,
+      boolean globalEnabled,
+      boolean operatorAimActive,
+      boolean operatorShootRequested,
+      String driveControlOwner) {
     field.setRobotPose(pose);
 
     boolean dsAttached = DriverStation.isDSAttached();
-    boolean joystickReady = DriverStation.isJoystickConnected(DRIVER_CONTROLLER_PORT);
+    boolean driverControllerReady =
+        DriverStation.isJoystickConnected(OperatorConstants.DRIVER_CONTROLLER_PORT);
+    boolean operatorControllerReady =
+        DriverStation.isJoystickConnected(OperatorConstants.OPERATOR_CONTROLLER_PORT);
+    boolean joysticksReady = driverControllerReady && operatorControllerReady;
     double batteryVoltage = RobotController.getBatteryVoltage();
     double displayedBatteryVoltage = Math.round(batteryVoltage * 100.0) / 100.0;
 
@@ -51,7 +64,7 @@ public final class DashboardTelemetry {
     SmartDashboard.putBoolean("Elastic/Robot/DSAttached", dsAttached);
     SmartDashboard.putBoolean("Elastic/Robot/FMSAttached", DriverStation.isFMSAttached());
     SmartDashboard.putBoolean("Elastic/Robot/RobotCode", true);
-    SmartDashboard.putBoolean("Elastic/Robot/Joysticks", joystickReady);
+    SmartDashboard.putBoolean("Elastic/Robot/Joysticks", joysticksReady);
     SmartDashboard.putString(
         "Elastic/Robot/Alliance",
         DriverStation.getAlliance().map(Enum::name).orElse("Unknown"));
@@ -61,7 +74,11 @@ public final class DashboardTelemetry {
         "Elastic/Robot/BatteryVoltsText",
         String.format(Locale.US, "%.2f", displayedBatteryVoltage));
 
-    SmartDashboard.putBoolean("Elastic/Drive/RightTriggerEnable", rightTriggerEnabled);
+    SmartDashboard.putBoolean("Elastic/Drive/RightTriggerEnable", globalEnabled);
+    SmartDashboard.putBoolean("Elastic/Drive/GlobalEnable", globalEnabled);
+    SmartDashboard.putBoolean("Elastic/Drive/OperatorAimActive", operatorAimActive);
+    SmartDashboard.putBoolean("Elastic/Fuel/OperatorShootRequested", operatorShootRequested);
+    SmartDashboard.putString("Elastic/Drive/ControlOwner", driveControlOwner);
     SmartDashboard.putNumber(
         "Elastic/Drive/SpeedMps",
         Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond));
@@ -70,10 +87,15 @@ public final class DashboardTelemetry {
     SmartDashboard.putNumber("Elastic/Pose/YMeters", pose.getY());
     SmartDashboard.putNumber("Elastic/Pose/HeadingDeg", pose.getRotation().getDegrees());
 
-    publishJoystickSummary(joystickReady);
+    publishJoystickSummary(driverControllerReady, operatorControllerReady);
     DriverViewPublisher.updateDashboard();
     publishVisionCoprocessorNtStatus(NetworkTableInstance.getDefault().getConnections());
-    publishAlerts(dsAttached, joystickReady, rightTriggerEnabled, batteryVoltage);
+    publishAlerts(
+        dsAttached,
+        driverControllerReady,
+        operatorControllerReady,
+        globalEnabled,
+        batteryVoltage);
   }
 
   private static String driverStationMode() {
@@ -92,12 +114,21 @@ public final class DashboardTelemetry {
     return "Unknown";
   }
 
-  private static void publishJoystickSummary(boolean driverJoystickReady) {
-    for (int port = 0; port <= DRIVER_CONTROLLER_PORT; port++) {
+  private static void publishJoystickSummary(
+      boolean driverControllerReady, boolean operatorControllerReady) {
+    int highestControllerPort =
+        Math.max(
+            OperatorConstants.DRIVER_CONTROLLER_PORT,
+            OperatorConstants.OPERATOR_CONTROLLER_PORT);
+    for (int port = 0; port <= highestControllerPort; port++) {
       SmartDashboard.putString("Elastic/USB/" + port, usbSummary(port));
     }
-    SmartDashboard.putString("Elastic/USB/DriverController", usbSummary(DRIVER_CONTROLLER_PORT));
-    SmartDashboard.putBoolean("Elastic/USB/DriverControllerReady", driverJoystickReady);
+    SmartDashboard.putString(
+        "Elastic/USB/DriverController", usbSummary(OperatorConstants.DRIVER_CONTROLLER_PORT));
+    SmartDashboard.putBoolean("Elastic/USB/DriverControllerReady", driverControllerReady);
+    SmartDashboard.putString(
+        "Elastic/USB/OperatorController", usbSummary(OperatorConstants.OPERATOR_CONTROLLER_PORT));
+    SmartDashboard.putBoolean("Elastic/USB/OperatorControllerReady", operatorControllerReady);
   }
 
   private static String usbSummary(int port) {
@@ -178,7 +209,11 @@ public final class DashboardTelemetry {
   }
 
   private static void publishAlerts(
-      boolean dsAttached, boolean joystickReady, boolean rightTriggerEnabled, double batteryVoltage) {
+      boolean dsAttached,
+      boolean driverControllerReady,
+      boolean operatorControllerReady,
+      boolean globalEnabled,
+      double batteryVoltage) {
     List<String> errors = new ArrayList<>();
     List<String> warnings = new ArrayList<>();
     List<String> infos = new ArrayList<>();
@@ -186,14 +221,21 @@ public final class DashboardTelemetry {
     if (!dsAttached) {
       errors.add("Driver Station is not attached");
     }
-    if (!joystickReady) {
-      errors.add("Driver controller missing on USB order 2");
+    if (!driverControllerReady) {
+      errors.add(
+          "Driver controller missing on USB order "
+              + OperatorConstants.DRIVER_CONTROLLER_PORT);
+    }
+    if (!operatorControllerReady) {
+      errors.add(
+          "Operator controller missing on USB order "
+              + OperatorConstants.OPERATOR_CONTROLLER_PORT);
     }
     if (batteryVoltage > 0.1 && batteryVoltage < 10.5) {
       warnings.add("Battery voltage is below 10.5V");
     }
-    if (!rightTriggerEnabled && DriverStation.isTeleopEnabled()) {
-      warnings.add("Drive deadman is not held: right trigger below threshold");
+    if (!globalEnabled && DriverStation.isTeleopEnabled()) {
+      warnings.add("Global enable is not held: driver right trigger below threshold");
     }
     if (!DriverStation.isFMSAttached()) {
       infos.add("FMS not attached");

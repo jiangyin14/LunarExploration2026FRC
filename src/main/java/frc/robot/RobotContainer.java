@@ -8,8 +8,6 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
-import frc.robot.commands.FaceTargetCommand;
-import frc.robot.constants.FuelMechanismConstants;
 import frc.robot.constants.OperatorConstants;
 import frc.robot.dashboard.DashboardTelemetry;
 import frc.robot.dashboard.DriverViewPublisher;
@@ -24,27 +22,36 @@ import frc.robot.subsystems.fuel.TalonFxFeedIO;
 import frc.robot.subsystems.fuel.TalonFxIntakeDeployIO;
 import frc.robot.subsystems.fuel.TalonFxIntakeIO;
 import frc.robot.subsystems.fuel.TalonFxShooterIO;
-import frc.robot.subsystems.vision.FieldTargets;
 import frc.robot.subsystems.vision.VisionMeasurement;
 import frc.robot.subsystems.vision.VisionSubsystem;
 import frc.robot.tuning.SwervePidTuningService;
 import java.util.Comparator;
 
 public class RobotContainer {
+  enum DriveControlMode {
+    DISABLED,
+    BRAKE,
+    OPERATOR_AIM,
+    DRIVER_HEADING_HOLD,
+    DRIVER
+  }
+
   private final CommandXboxController driverController =
       new CommandXboxController(OperatorConstants.DRIVER_CONTROLLER_PORT);
+  private final CommandXboxController operatorController =
+      new CommandXboxController(OperatorConstants.OPERATOR_CONTROLLER_PORT);
   private final SendableChooser<Command> autoChooser = new SendableChooser<>();
 
   private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
   private final FuelIntakeSubsystem fuelIntake =
-      new FuelIntakeSubsystem(new TalonFxIntakeIO(), this::isDriverSafetyTriggerHeld);
+      new FuelIntakeSubsystem(new TalonFxIntakeIO(), this::isDriverGlobalEnableHeld);
   private final IntakeDeploySubsystem intakeDeploy =
-      new IntakeDeploySubsystem(new TalonFxIntakeDeployIO());
+      new IntakeDeploySubsystem(new TalonFxIntakeDeployIO(), this::isDriverGlobalEnableHeld);
   private final ShooterFeedSubsystem shooterFeed =
       new ShooterFeedSubsystem(
-          new TalonFxShooterIO(), new TalonFxFeedIO(), this::isDriverSafetyTriggerHeld);
+          new TalonFxShooterIO(), new TalonFxFeedIO(), this::isDriverGlobalEnableHeld);
   private final ShooterAngleSubsystem shooterAngle =
-      new ShooterAngleSubsystem(new PwmShooterAngleIO());
+      new ShooterAngleSubsystem(new PwmShooterAngleIO(), this::isDriverGlobalEnableHeld);
   private final DashboardTelemetry dashboardTelemetry = new DashboardTelemetry();
   private final SwervePidTuningService pidTuningService =
       new SwervePidTuningService(
@@ -84,10 +91,10 @@ public class RobotContainer {
   private void configureDefaultCommands() {
     drivetrain.setDefaultCommand(
         drivetrain.safeStartupFieldCentricDriveCommand(
-            () -> scaledAxis(-driverController.getLeftY(), TunerConstants.kMaxSpeedMetersPerSecond),
-            () -> scaledAxis(-driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond),
+            () -> scaleAxis(-driverController.getLeftY(), TunerConstants.kMaxSpeedMetersPerSecond),
+            () -> scaleAxis(-driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond),
             () ->
-                scaledAxis(
+                scaleAxis(
                     -driverController.getRightX(),
                     TunerConstants.kMaxAngularRateRadiansPerSecond),
             this::isDriverDriveEnabled));
@@ -95,46 +102,46 @@ public class RobotContainer {
 
   private void configureBindings() {
     Trigger teleopEnabled = new Trigger(DriverStation::isTeleopEnabled);
-    Trigger shooterSafetyEnabled = teleopEnabled.and(this::isDriverSafetyTriggerHeld);
-    Trigger menuReleased = driverController.start().negate();
-    Trigger fuelEjectButton = shooterSafetyEnabled.and(driverController.start());
+    Trigger globalEnabled = teleopEnabled.and(this::isDriverGlobalEnableHeld);
+    Trigger brakeMode =
+        new Trigger(() -> currentDriveControlMode() == DriveControlMode.BRAKE);
+    Trigger operatorAimMode =
+        new Trigger(() -> currentDriveControlMode() == DriveControlMode.OPERATOR_AIM);
+    Trigger driverHeadingHoldMode =
+        new Trigger(() -> currentDriveControlMode() == DriveControlMode.DRIVER_HEADING_HOLD);
+    Trigger fuelEjectButton = globalEnabled.and(driverController.start());
     Trigger shootButton =
-        shooterSafetyEnabled.and(menuReleased).and(driverController.y());
-    Trigger manualFeedButton =
-        shooterSafetyEnabled
-            .and(menuReleased)
-            .and(driverController.a())
-            .and(driverController.y().negate());
-    Trigger verticalFeedPulseButton =
-        shooterSafetyEnabled
-            .and(menuReleased)
-            .and(driverController.leftBumper())
-            .and(driverController.y().negate())
-            .and(driverController.a().negate());
-    Trigger horizontalJamClearButton =
-        teleopEnabled
-            .and(menuReleased)
-            .and(this::isGyroPrecisionSpinEnabled)
-            .and(driverController.y().negate())
-            .and(driverController.a().negate())
-            .and(driverController.leftBumper().negate());
+        new Trigger(
+            () ->
+                DriverStation.isTeleopEnabled()
+                    && shouldRunShooter(
+                        isDriverGlobalEnableHeld(),
+                        driverController.getHID().getStartButton(),
+                        isOperatorShootRequested()));
 
-    teleopEnabled.and(driverController.rightStick()).whileTrue(drivetrain.brakeCommand());
-    teleopEnabled
-        .and(this::isDriverDriveEnabled)
-        .and(driverController.b())
+    brakeMode.whileTrue(drivetrain.brakeCommand());
+    operatorAimMode.whileTrue(
+        drivetrain.safeStartupFieldCentricDriveCommand(
+            () -> scaleAxis(-driverController.getLeftY(), TunerConstants.kMaxSpeedMetersPerSecond),
+            () -> scaleAxis(-driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond),
+            () ->
+                scaleAxis(
+                    -operatorController.getRightX(),
+                    OperatorConstants.OPERATOR_AIM_MAX_ANGULAR_RATE_RADIANS_PER_SECOND),
+            this::isDriverDriveEnabled));
+    driverHeadingHoldMode
         .whileTrue(
             drivetrain.safeStartupFieldHeadingHoldCommand(
                 () ->
-                    scaledAxis(
+                    scaleAxis(
                         -driverController.getLeftY(), TunerConstants.kMaxSpeedMetersPerSecond),
                 () ->
-                    scaledAxis(
+                    scaleAxis(
                         -driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond),
                 this::isDriverDriveEnabled));
 
-    shooterSafetyEnabled
-        .and(menuReleased)
+    globalEnabled
+        .and(fuelEjectButton.negate())
         .and(driverController.x())
         .onTrue(Commands.runOnce(fuelIntake::toggleIntake, fuelIntake));
 
@@ -154,78 +161,36 @@ public class RobotContainer {
 
     shootButton.whileTrue(
         Commands.startEnd(shooterFeed::beginShooting, shooterFeed::endShooting, shooterFeed));
-    manualFeedButton.whileTrue(
-        Commands.startEnd(
-            shooterFeed::beginManualFeed, shooterFeed::endManualFeed, shooterFeed));
-    verticalFeedPulseButton.onTrue(
-        Commands.startEnd(
-                shooterFeed::beginVerticalFeedPulse,
-                shooterFeed::endVerticalFeedPulse,
-                shooterFeed)
-            .withTimeout(FuelMechanismConstants.FEEDER_V_PULSE_SECONDS));
-    horizontalJamClearButton.whileTrue(
-        Commands.startEnd(
-            shooterFeed::beginHorizontalJamClear,
-            shooterFeed::endHorizontalJamClear,
-            shooterFeed));
 
-    teleopEnabled
-        .and(driverController.povUp())
+    globalEnabled
+        .and(operatorController.povUp())
         .whileTrue(
             Commands.startEnd(
                 shooterAngle::beginLoweringAngle, shooterAngle::stop, shooterAngle));
-    teleopEnabled
-        .and(driverController.povDown())
+    globalEnabled
+        .and(operatorController.povDown())
         .whileTrue(
             Commands.startEnd(
                 shooterAngle::beginRaisingAngle, shooterAngle::stop, shooterAngle));
-    teleopEnabled
+    globalEnabled
         .and(driverController.povLeft())
         .whileTrue(
             Commands.startEnd(
                 intakeDeploy::beginDeploying, intakeDeploy::stop, intakeDeploy));
-    teleopEnabled
+    globalEnabled
         .and(driverController.povRight())
         .whileTrue(
             Commands.startEnd(
                 intakeDeploy::beginRetracting, intakeDeploy::stop, intakeDeploy));
 
-    shooterSafetyEnabled.onFalse(
+    globalEnabled.onFalse(
         Commands.runOnce(
-            () -> {
-              fuelIntake.stopAndReset();
-              shooterFeed.emergencyStop();
-            },
+            this::stopTeleopOutputs,
+            drivetrain,
             fuelIntake,
-            shooterFeed));
-
-    if (OperatorConstants.USE_GYRO_ASSISTED_DRIVE) {
-      teleopEnabled
-          .and(driverController.rightBumper())
-          .whileTrue(
-              new FaceTargetCommand(
-                  drivetrain,
-                  FieldTargets.HUB,
-                  () ->
-                      scaledAxis(
-                          -driverController.getLeftY(), TunerConstants.kMaxSpeedMetersPerSecond),
-                  () ->
-                      scaledAxis(
-                          -driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond)));
-
-      teleopEnabled
-          .and(driverController.leftStick())
-          .whileTrue(
-              new FaceTargetCommand(
-                  drivetrain,
-                  FieldTargets.TOWER,
-                  () ->
-                      scaledAxis(
-                          -driverController.getLeftY(), TunerConstants.kMaxSpeedMetersPerSecond),
-                  () ->
-                      scaledAxis(
-                          -driverController.getLeftX(), TunerConstants.kMaxSpeedMetersPerSecond)));
-    }
+            shooterFeed,
+            shooterAngle,
+            intakeDeploy));
   }
 
   public void updateVisionFusion() {
@@ -247,7 +212,14 @@ public class RobotContainer {
   }
 
   public void updateDashboardTelemetry() {
-    dashboardTelemetry.update(drivetrain.getPose(), drivetrain.getRobotSpeeds(), isDriverDriveEnabled());
+    DriveControlMode driveControlMode = currentDriveControlMode();
+    dashboardTelemetry.update(
+        drivetrain.getPose(),
+        drivetrain.getRobotSpeeds(),
+        isDriverGlobalEnableHeld(),
+        driveControlMode == DriveControlMode.OPERATOR_AIM,
+        isDriverGlobalEnableHeld() && isOperatorShootRequested(),
+        driveControlMode.name());
   }
 
   public Command getAutonomousCommand() {
@@ -270,14 +242,28 @@ public class RobotContainer {
     intakeDeploy.stop();
   }
 
-  private boolean isDriverDriveEnabled() {
-    return !OperatorConstants.REQUIRE_DRIVER_ENABLE_TRIGGER_FOR_DRIVE
-        || isDriverSafetyTriggerHeld();
+  private void stopTeleopOutputs() {
+    drivetrain.setIdleControl();
+    stopFuelMechanisms();
   }
 
-  private boolean isDriverSafetyTriggerHeld() {
+  private boolean isDriverDriveEnabled() {
+    return isDriverGlobalEnableHeld();
+  }
+
+  private boolean isDriverGlobalEnableHeld() {
     return driverController.getRightTriggerAxis()
         >= OperatorConstants.DRIVER_ENABLE_TRIGGER_THRESHOLD;
+  }
+
+  private boolean isOperatorAimRequested() {
+    return operatorController.getLeftTriggerAxis()
+        >= OperatorConstants.OPERATOR_AIM_TRIGGER_THRESHOLD;
+  }
+
+  private boolean isOperatorShootRequested() {
+    return operatorController.getRightTriggerAxis()
+        >= OperatorConstants.OPERATOR_SHOOT_TRIGGER_THRESHOLD;
   }
 
   private boolean isGyroPrecisionSpinEnabled() {
@@ -289,7 +275,40 @@ public class RobotContainer {
     return driverController.getHID().getPOV();
   }
 
-  private static double scaledAxis(double value, double scale) {
+  private DriveControlMode currentDriveControlMode() {
+    return resolveDriveControlMode(
+        DriverStation.isTeleopEnabled() && isDriverDriveEnabled(),
+        driverController.getHID().getRightStickButton(),
+        isOperatorAimRequested(),
+        driverController.getHID().getBButton());
+  }
+
+  static DriveControlMode resolveDriveControlMode(
+      boolean globalEnabled,
+      boolean brakeRequested,
+      boolean operatorAimRequested,
+      boolean driverHeadingHoldRequested) {
+    if (!globalEnabled) {
+      return DriveControlMode.DISABLED;
+    }
+    if (brakeRequested) {
+      return DriveControlMode.BRAKE;
+    }
+    if (operatorAimRequested) {
+      return DriveControlMode.OPERATOR_AIM;
+    }
+    if (driverHeadingHoldRequested) {
+      return DriveControlMode.DRIVER_HEADING_HOLD;
+    }
+    return DriveControlMode.DRIVER;
+  }
+
+  static boolean shouldRunShooter(
+      boolean globalEnabled, boolean fuelEjectRequested, boolean operatorShootRequested) {
+    return globalEnabled && !fuelEjectRequested && operatorShootRequested;
+  }
+
+  static double scaleAxis(double value, double scale) {
     double deadbanded = MathUtil.applyDeadband(value, OperatorConstants.JOYSTICK_DEADBAND);
     return deadbanded * deadbanded * Math.copySign(scale, deadbanded);
   }

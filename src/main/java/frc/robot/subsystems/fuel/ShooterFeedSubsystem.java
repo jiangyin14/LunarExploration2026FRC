@@ -24,7 +24,7 @@ public class ShooterFeedSubsystem extends SubsystemBase {
 
   private final ShooterIO shooterIO;
   private final FeedIO feedIO;
-  private final BooleanSupplier safetyTriggerHeld;
+  private final BooleanSupplier globalEnableHeld;
   private final DoubleSupplier clockSeconds;
   private Mode mode = Mode.STOPPED;
   private double shootingStartTimeSeconds = Double.NaN;
@@ -36,18 +36,18 @@ public class ShooterFeedSubsystem extends SubsystemBase {
   }
 
   public ShooterFeedSubsystem(
-      ShooterIO shooterIO, FeedIO feedIO, BooleanSupplier safetyTriggerHeld) {
-    this(shooterIO, feedIO, safetyTriggerHeld, Timer::getFPGATimestamp);
+      ShooterIO shooterIO, FeedIO feedIO, BooleanSupplier globalEnableHeld) {
+    this(shooterIO, feedIO, globalEnableHeld, Timer::getFPGATimestamp);
   }
 
   ShooterFeedSubsystem(
       ShooterIO shooterIO,
       FeedIO feedIO,
-      BooleanSupplier safetyTriggerHeld,
+      BooleanSupplier globalEnableHeld,
       DoubleSupplier clockSeconds) {
     this.shooterIO = shooterIO;
     this.feedIO = feedIO;
-    this.safetyTriggerHeld = safetyTriggerHeld;
+    this.globalEnableHeld = globalEnableHeld;
     this.clockSeconds = clockSeconds;
     applyMode();
   }
@@ -155,9 +155,7 @@ public class ShooterFeedSubsystem extends SubsystemBase {
   @Override
   public void periodic() {
     boolean teleopEnabled = DriverStation.isTeleopEnabled();
-    boolean rightSafetyRequired = mode != Mode.HORIZONTAL_JAM_CLEARING;
-    boolean outputEnabled =
-        teleopEnabled && (!rightSafetyRequired || safetyTriggerHeld.getAsBoolean());
+    boolean outputEnabled = teleopEnabled && globalEnableHeld.getAsBoolean();
     if (!teleopEnabled
         && (mode != Mode.STOPPED
             || shooterIO.getAppliedDutyCycle() != 0.0
@@ -181,6 +179,7 @@ public class ShooterFeedSubsystem extends SubsystemBase {
 
     SmartDashboard.putString("Fuel/ShooterFeed/Mode", mode.name());
     SmartDashboard.putBoolean("Fuel/ShooterFeed/SafetyTriggerHeld", outputEnabled);
+    SmartDashboard.putBoolean("Fuel/ShooterFeed/GlobalEnable", outputEnabled);
     SmartDashboard.putNumber(
         "Fuel/ShooterFeed/FeedDelaySeconds",
         FuelMechanismConstants.SHOOTER_FEED_DELAY_SECONDS);
