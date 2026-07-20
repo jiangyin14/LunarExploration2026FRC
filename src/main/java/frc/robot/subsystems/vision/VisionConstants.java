@@ -39,6 +39,10 @@ public final class VisionConstants {
   public static final double MAX_MULTI_TAG_DISTANCE_METERS = 6.0;
   public static final double MIN_SEED_TAGS = 2;
   public static final double MAX_SEED_AGE_SECONDS = 0.300;
+  public static final double SEED_HISTORY_SECONDS = 0.750;
+  public static final int MIN_SEED_SAMPLES = 5;
+  public static final double MAX_SEED_TRANSLATION_SPREAD_METERS = 0.20;
+  public static final double MAX_SEED_HEADING_SPREAD_DEGREES = 8.0;
 
   public static final double MIN_XY_STD_DEV = 0.03;
   public static final double MAX_XY_STD_DEV = 1.50;

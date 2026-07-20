@@ -18,6 +18,7 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.SwerveRequest.ForwardPerspectiveValue;
 import com.ctre.phoenix6.swerve.SwerveRequest.TargetDirectionPerspectiveValue;
+import com.pathplanner.lib.util.DriveFeedforwards;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
@@ -100,6 +101,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
       new SwerveRequest.RobotCentric()
           .withDriveRequestType(TELEOP_DRIVE_REQUEST_TYPE)
           .withSteerRequestType(TELEOP_STEER_REQUEST_TYPE);
+  private final SwerveRequest.ApplyRobotSpeeds autoRobotSpeedsRequest =
+      new SwerveRequest.ApplyRobotSpeeds()
+          .withDriveRequestType(DriveRequestType.Velocity)
+          .withSteerRequestType(SteerRequestType.MotionMagicExpo)
+          .withDesaturateWheelSpeeds(true);
   private final SwerveRequest.FieldCentricFacingAngle headingHoldRequest =
       createHeadingHoldRequest();
   private final SwerveRequest.RobotCentric gyroPrecisionSpinRequest =
@@ -330,6 +336,15 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             .withVelocityX(speeds.vxMetersPerSecond)
             .withVelocityY(speeds.vyMetersPerSecond)
             .withRotationalRate(speeds.omegaRadiansPerSecond));
+  }
+
+  /** Applies PathPlanner chassis speeds and per-module force feedforwards. */
+  public void driveRobotRelative(ChassisSpeeds speeds, DriveFeedforwards feedforwards) {
+    setControl(
+        autoRobotSpeedsRequest
+            .withSpeeds(speeds)
+            .withWheelForceFeedforwardsX(feedforwards.robotRelativeForcesXNewtons())
+            .withWheelForceFeedforwardsY(feedforwards.robotRelativeForcesYNewtons()));
   }
 
   public Command brakeCommand() {

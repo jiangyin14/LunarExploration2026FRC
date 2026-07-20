@@ -8,10 +8,12 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
+import frc.robot.autonomous.PathPlannerAutos;
 import frc.robot.constants.OperatorConstants;
 import frc.robot.dashboard.DashboardTelemetry;
 import frc.robot.dashboard.DriverViewPublisher;
 import frc.robot.generated.TunerConstants;
+import frc.robot.localization.StartPoseCalibration;
 import frc.robot.subsystems.drive.CommandSwerveDrivetrain;
 import frc.robot.subsystems.fuel.FuelIntakeSubsystem;
 import frc.robot.subsystems.fuel.IntakeDeploySubsystem;
@@ -23,9 +25,11 @@ import frc.robot.subsystems.fuel.TalonFxIntakeDeployIO;
 import frc.robot.subsystems.fuel.TalonFxIntakeIO;
 import frc.robot.subsystems.fuel.TalonFxShooterIO;
 import frc.robot.subsystems.vision.VisionMeasurement;
+import frc.robot.subsystems.vision.VisionSeedEstimate;
 import frc.robot.subsystems.vision.VisionSubsystem;
 import frc.robot.tuning.SwervePidTuningService;
 import java.util.Comparator;
+import java.util.Optional;
 
 public class RobotContainer {
   enum DriveControlMode {
@@ -40,7 +44,8 @@ public class RobotContainer {
       new CommandXboxController(OperatorConstants.DRIVER_CONTROLLER_PORT);
   private final CommandXboxController operatorController =
       new CommandXboxController(OperatorConstants.OPERATOR_CONTROLLER_PORT);
-  private final SendableChooser<Command> autoChooser = new SendableChooser<>();
+  private final SendableChooser<PathPlannerAutos.AutoSelection> autoChooser =
+      new SendableChooser<>();
 
   private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
   private final FuelIntakeSubsystem fuelIntake =
@@ -60,6 +65,17 @@ public class RobotContainer {
       OperatorConstants.USE_VISION_SUBSYSTEM
           ? new VisionSubsystem(drivetrain::getRobotSpeeds, drivetrain::getPose)
           : null;
+  private final StartPoseCalibration startPoseCalibration =
+      new StartPoseCalibration(
+          drivetrain::getPose,
+          drivetrain::getRobotSpeeds,
+          pose -> {
+            drivetrain.setIdleControl();
+            drivetrain.resetPose(pose);
+          },
+          this::getVisionSeedEstimate,
+          this::getSelectedAutoStartPose,
+          this::getSelectedAutoName);
 
   public RobotContainer() {
     DriverViewPublisher.initialize();
@@ -71,11 +87,32 @@ public class RobotContainer {
   }
 
   private void configureAutonomousChooser() {
-    autoChooser.setDefaultOption("Do Nothing", Commands.none());
+    autoChooser.setDefaultOption("Do Nothing", PathPlannerAutos.doNothingSelection());
+    PathPlannerAutos.configureAndAddAutos(autoChooser, drivetrain);
     SmartDashboard.putData("Auto Chooser", autoChooser);
   }
 
   private void configureDashboardCommands() {
+    SmartDashboard.putData(
+        "Elastic/StartPose/ApplyBest",
+        Commands.runOnce(startPoseCalibration::applyBestFromDashboard, drivetrain)
+            .ignoringDisable(true)
+            .withName("Apply Best Start Pose"));
+    SmartDashboard.putData(
+        "Elastic/StartPose/ApplyVision",
+        Commands.runOnce(startPoseCalibration::applyVisionFromDashboard, drivetrain)
+            .ignoringDisable(true)
+            .withName("Apply Vision Start Pose"));
+    SmartDashboard.putData(
+        "Elastic/StartPose/ApplyAutoFms",
+        Commands.runOnce(startPoseCalibration::applyAutoFmsFromDashboard, drivetrain)
+            .ignoringDisable(true)
+            .withName("Apply Auto FMS Start Pose"));
+    SmartDashboard.putData(
+        "Elastic/StartPose/Clear",
+        Commands.runOnce(startPoseCalibration::clearFromDashboard)
+            .ignoringDisable(true)
+            .withName("Clear Start Pose Calibration"));
     SmartDashboard.putData(
         "Fuel/ShooterAngle/SetCurrentAsMinimum",
         Commands.runOnce(shooterAngle::captureCurrentPositionAsMinimum, shooterAngle)
@@ -211,6 +248,10 @@ public class RobotContainer {
     pidTuningService.updateSafetySnapshot(isDriverDriveEnabled());
   }
 
+  public void updateStartPoseCalibration() {
+    startPoseCalibration.update();
+  }
+
   public void updateDashboardTelemetry() {
     DriveControlMode driveControlMode = currentDriveControlMode();
     dashboardTelemetry.update(
@@ -223,8 +264,12 @@ public class RobotContainer {
   }
 
   public Command getAutonomousCommand() {
-    Command selected = autoChooser.getSelected();
-    return selected != null ? selected : Commands.none();
+    PathPlannerAutos.AutoSelection selected = autoChooser.getSelected();
+    return selected != null ? selected.command() : Commands.none();
+  }
+
+  public boolean prepareAutonomousStartPose() {
+    return startPoseCalibration.prepareForAutonomous();
   }
 
   public Command getTestModeCommand() {
@@ -315,5 +360,24 @@ public class RobotContainer {
 
   static boolean shouldFuseVisionMeasurement(VisionMeasurement measurement) {
     return OperatorConstants.USE_VISION_POSE_FUSION && measurement.fusionEnabled();
+  }
+
+  private Optional<VisionSeedEstimate> getVisionSeedEstimate() {
+    return vision == null ? Optional.empty() : vision.getStableSeedEstimate();
+  }
+
+  private Optional<StartPoseCalibration.AutoStartPose> getSelectedAutoStartPose() {
+    PathPlannerAutos.AutoSelection selected = autoChooser.getSelected();
+    if (selected == null) {
+      return Optional.empty();
+    }
+    return selected
+        .blueStartingPose()
+        .map(pose -> new StartPoseCalibration.AutoStartPose(selected.name(), pose));
+  }
+
+  private String getSelectedAutoName() {
+    PathPlannerAutos.AutoSelection selected = autoChooser.getSelected();
+    return selected == null ? "Do Nothing" : selected.name();
   }
 }

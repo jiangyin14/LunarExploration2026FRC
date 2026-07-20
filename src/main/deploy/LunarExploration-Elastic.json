@@ -742,6 +742,478 @@
       }
     },
     {
+      "name": "Start Pose",
+      "grid_layout": {
+        "layouts": [],
+        "containers": [
+          {
+            "title": "Start Pose Field",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 640.0,
+            "height": 560.0,
+            "type": "Field",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Field",
+              "period": 0.06,
+              "field_game": "Rebuilt",
+              "robot_width": 0.8,
+              "robot_length": 0.8,
+              "show_other_objects": true,
+              "show_trajectories": true,
+              "field_rotation": 0.0,
+              "robot_color": 4294901760,
+              "trajectory_color": 4294967295,
+              "show_robot_outside_widget": true
+            }
+          },
+          {
+            "title": "CV1 Start View",
+            "x": 640.0,
+            "y": 0.0,
+            "width": 480.0,
+            "height": 560.0,
+            "type": "Camera Stream",
+            "properties": {
+              "topic": "/CameraPublisher/PhotonVision-CV1-DriverView-Elastic",
+              "period": 0.06,
+              "fps": 30,
+              "compression": 30,
+              "resolution": [320, 240],
+              "rotation_turns": 1
+            }
+          },
+          {
+            "title": "FMS / Driver Station",
+            "x": 1120.0,
+            "y": 0.0,
+            "width": 800.0,
+            "height": 160.0,
+            "type": "FMSInfo",
+            "properties": {
+              "topic": "/FMSInfo",
+              "period": 0.2
+            }
+          },
+          {
+            "title": "Auto Chooser",
+            "x": 1120.0,
+            "y": 160.0,
+            "width": 800.0,
+            "height": 160.0,
+            "type": "ComboBox Chooser",
+            "properties": {
+              "topic": "/SmartDashboard/Auto Chooser",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Calibration Status",
+            "x": 1120.0,
+            "y": 320.0,
+            "width": 800.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Status",
+              "period": 0.1,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Start Pose Alerts",
+            "x": 1120.0,
+            "y": 480.0,
+            "width": 800.0,
+            "height": 240.0,
+            "type": "Alerts",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Alerts",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Apply Best",
+            "x": 0.0,
+            "y": 560.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Command",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/ApplyBest",
+              "period": 0.1,
+              "show_type": false,
+              "maximize_button_space": true
+            }
+          },
+          {
+            "title": "Apply Vision",
+            "x": 320.0,
+            "y": 560.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Command",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/ApplyVision",
+              "period": 0.1,
+              "show_type": false,
+              "maximize_button_space": true
+            }
+          },
+          {
+            "title": "Apply Auto + FMS",
+            "x": 640.0,
+            "y": 560.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Command",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/ApplyAutoFms",
+              "period": 0.1,
+              "show_type": false,
+              "maximize_button_space": true
+            }
+          },
+          {
+            "title": "Clear Calibration",
+            "x": 960.0,
+            "y": 560.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Command",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Clear",
+              "period": 0.1,
+              "show_type": false,
+              "maximize_button_space": true
+            }
+          },
+          {
+            "title": "Ready",
+            "x": 0.0,
+            "y": 720.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Ready",
+              "period": 0.06,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Calibrated",
+            "x": 240.0,
+            "y": 720.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Calibrated",
+              "period": 0.06,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Stationary",
+            "x": 480.0,
+            "y": 720.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Stationary",
+              "period": 0.06,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Applied Source",
+            "x": 720.0,
+            "y": 720.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Source",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Alliance",
+            "x": 1120.0,
+            "y": 720.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Alliance",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Station",
+            "x": 1360.0,
+            "y": 720.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Station",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "FMS Attached",
+            "x": 1520.0,
+            "y": 720.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/FMSAttached",
+              "period": 0.1,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Vision Stable",
+            "x": 1760.0,
+            "y": 720.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionStable",
+              "period": 0.06,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Current X",
+            "x": 0.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/CurrentPose/XMeters",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Current Y",
+            "x": 160.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/CurrentPose/YMeters",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Current Deg",
+            "x": 320.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/CurrentPose/HeadingDegrees",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Vision X",
+            "x": 480.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionPose/XMeters",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Vision Y",
+            "x": 640.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionPose/YMeters",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Vision Deg",
+            "x": 800.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionPose/HeadingDegrees",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Auto X",
+            "x": 960.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/AutoPose/XMeters",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Auto Y",
+            "x": 1120.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/AutoPose/YMeters",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Auto Deg",
+            "x": 1280.0,
+            "y": 880.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/AutoPose/HeadingDegrees",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Vision / Auto Delta m",
+            "x": 1440.0,
+            "y": 880.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionAutoDeltaMeters",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Vision / Auto Delta deg",
+            "x": 1680.0,
+            "y": 880.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionAutoDeltaDegrees",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Vision Samples",
+            "x": 0.0,
+            "y": 1040.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionSamples",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Minimum Tags",
+            "x": 240.0,
+            "y": 1040.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionMinimumTags",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Vision Age ms",
+            "x": 480.0,
+            "y": 1040.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionAgeMs",
+              "period": 0.06
+            }
+          },
+          {
+            "title": "Vision Cameras",
+            "x": 720.0,
+            "y": 1040.0,
+            "width": 480.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/VisionCameras",
+              "period": 0.1,
+              "show_submit_button": false
+            }
+          },
+          {
+            "title": "Recommended Source",
+            "x": 1200.0,
+            "y": 1040.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/RecommendedSource",
+              "period": 0.1
+            }
+          },
+          {
+            "title": "Recommendation",
+            "x": 1520.0,
+            "y": 1040.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Elastic/StartPose/Recommendation",
+              "period": 0.1,
+              "show_submit_button": false
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "Diagnostics",
       "grid_layout": {
         "layouts": [],

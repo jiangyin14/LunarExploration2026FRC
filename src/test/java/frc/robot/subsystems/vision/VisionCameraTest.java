@@ -6,9 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
+import edu.wpi.first.math.VecBuilder;
+import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class VisionCameraTest {
@@ -109,5 +114,64 @@ class VisionCameraTest {
 
     assertTrue(multi.get(0, 0) < single.get(0, 0));
     assertTrue(multi.get(2, 0) < single.get(2, 0));
+  }
+
+  @Test
+  void stableMultiFrameMultiTagHistoryProducesSeed() {
+    List<VisionMeasurement> measurements = new ArrayList<>();
+    for (int i = 0; i < VisionConstants.MIN_SEED_SAMPLES; i++) {
+      measurements.add(
+          measurement(
+              new Pose2d(
+                  2.0 + i * 0.005,
+                  3.0 - i * 0.004,
+                  Rotation2d.fromDegrees(10.0 + i * 0.1)),
+              9.8 + i * 0.02,
+              true,
+              2));
+    }
+
+    var seed = VisionSubsystem.calculateStableSeedEstimate(measurements, 10.0);
+
+    assertTrue(seed.isPresent());
+    assertEquals(VisionConstants.MIN_SEED_SAMPLES, seed.get().sampleCount());
+    assertEquals(2, seed.get().minimumTagCount());
+    assertTrue(seed.get().maxTranslationSpreadMeters() < 0.05);
+    assertTrue(seed.get().maxHeadingSpreadDegrees() < 1.0);
+  }
+
+  @Test
+  void seedRejectsSingleTagOrDispersedHistory() {
+    List<VisionMeasurement> singleTagMeasurements = new ArrayList<>();
+    List<VisionMeasurement> dispersedMeasurements = new ArrayList<>();
+    for (int i = 0; i < VisionConstants.MIN_SEED_SAMPLES; i++) {
+      singleTagMeasurements.add(
+          measurement(new Pose2d(2.0, 3.0, Rotation2d.kZero), 9.9, false, 1));
+      dispersedMeasurements.add(
+          measurement(
+              new Pose2d(2.0 + i * 0.3, 3.0, Rotation2d.fromDegrees(i * 12.0)),
+              9.9,
+              true,
+              2));
+    }
+
+    assertTrue(
+        VisionSubsystem.calculateStableSeedEstimate(singleTagMeasurements, 10.0).isEmpty());
+    assertTrue(
+        VisionSubsystem.calculateStableSeedEstimate(dispersedMeasurements, 10.0).isEmpty());
+  }
+
+  private static VisionMeasurement measurement(
+      Pose2d pose, double timestampSeconds, boolean multiTag, int tagCount) {
+    return new VisionMeasurement(
+        "cv1-front",
+        pose,
+        timestampSeconds,
+        VecBuilder.fill(0.05, 0.05, 0.08),
+        tagCount,
+        2.0,
+        multiTag ? -1.0 : 0.05,
+        multiTag,
+        false);
   }
 }

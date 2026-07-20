@@ -1,0 +1,170 @@
+{
+  "version": "2025.0",
+  "waypoints": [
+    {
+      "anchor": {
+        "x": 2.0,
+        "y": 1.07
+      },
+      "prevControl": null,
+      "nextControl": {
+        "x": 2.6,
+        "y": 1.41
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 4.03,
+        "y": 2.23
+      },
+      "prevControl": {
+        "x": 3.6913556438,
+        "y": 1.8913556438
+      },
+      "nextControl": {
+        "x": 4.1047910501,
+        "y": 2.3047910501
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 4.2887653995,
+        "y": 2.4029015122
+      },
+      "prevControl": {
+        "x": 4.1929057914,
+        "y": 2.3631951624
+      },
+      "nextControl": {
+        "x": 4.3846250076,
+        "y": 2.442607862
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 4.594,
+        "y": 2.4636164492
+      },
+      "prevControl": {
+        "x": 4.4882294826,
+        "y": 2.4636164492
+      },
+      "nextControl": {
+        "x": 4.9,
+        "y": 2.4636164492
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 5.78,
+        "y": 2.4636164492
+      },
+      "prevControl": {
+        "x": 5.45,
+        "y": 2.4636164492
+      },
+      "nextControl": {
+        "x": 6.2,
+        "y": 2.4636164492
+      },
+      "isLocked": false,
+      "linkedName": null
+    },
+    {
+      "anchor": {
+        "x": 8.0,
+        "y": 2.512
+      },
+      "prevControl": {
+        "x": 7.35,
+        "y": 2.512
+      },
+      "nextControl": null,
+      "isLocked": false,
+      "linkedName": null
+    }
+  ],
+  "rotationTargets": [
+    {
+      "waypointRelativePos": 0.7,
+      "rotationDegrees": 45.0
+    },
+    {
+      "waypointRelativePos": 3.0,
+      "rotationDegrees": 45.0
+    },
+    {
+      "waypointRelativePos": 4.0,
+      "rotationDegrees": 45.0
+    }
+  ],
+  "constraintZones": [
+    {
+      "name": "Bump Flight - No Deceleration",
+      "minWaypointRelativePos": 0.7,
+      "maxWaypointRelativePos": 3.999,
+      "constraints": {
+        "maxVelocity": 2.5,
+        "maxAcceleration": 4.0,
+        "maxAngularVelocity": 180.0,
+        "maxAngularAcceleration": 450.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    },
+    {
+      "name": "Clockwise Blocking Sprint",
+      "minWaypointRelativePos": 4.0,
+      "maxWaypointRelativePos": 5.0,
+      "constraints": {
+        "maxVelocity": 3.7,
+        "maxAcceleration": 3.6,
+        "maxAngularVelocity": 240.0,
+        "maxAngularAcceleration": 450.0,
+        "nominalVoltage": 12.0,
+        "unlimited": false
+      }
+    }
+  ],
+  "pointTowardsZones": [],
+  "eventMarkers": [
+    {
+      "name": "Begin clockwise spin after BUMP clearance",
+      "waypointRelativePos": 4.0,
+      "endWaypointRelativePos": null,
+      "command": {
+        "type": "named",
+        "data": {
+          "name": "Start Clockwise Auto Spin"
+        }
+      }
+    }
+  ],
+  "globalConstraints": {
+    "maxVelocity": 4.0,
+    "maxAcceleration": 4.0,
+    "maxAngularVelocity": 240.0,
+    "maxAngularAcceleration": 450.0,
+    "nominalVoltage": 12.0,
+    "unlimited": false
+  },
+  "goalEndState": {
+    "velocity": 0,
+    "rotation": 45.0
+  },
+  "reversed": false,
+  "folder": null,
+  "idealStartingState": {
+    "velocity": 0,
+    "rotation": 0.0
+  },
+  "useDefaultConstraints": false
+}
