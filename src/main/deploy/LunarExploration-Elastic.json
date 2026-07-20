@@ -35,7 +35,7 @@
             "height": 720.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
+              "topic": "/CameraPublisher/roboRIO USB Driver View",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -234,7 +234,7 @@
             }
           },
           {
-            "title": "Rio USB Stream URL",
+            "title": "roboRIO Stream Discovery",
             "x": 1520.0,
             "y": 640.0,
             "width": 400.0,
@@ -617,7 +617,7 @@
             "height": 560.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
+              "topic": "/CameraPublisher/roboRIO USB Driver View",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -626,7 +626,7 @@
             }
           },
           {
-            "title": "roboRIO USB Stream URL",
+            "title": "roboRIO Stream Discovery",
             "x": 1120.0,
             "y": 480.0,
             "width": 800.0,
@@ -1200,7 +1200,7 @@
             "height": 720.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
+              "topic": "/CameraPublisher/roboRIO USB Driver View",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -1416,7 +1416,7 @@
             }
           },
           {
-            "title": "Rio USB Stream URL",
+            "title": "roboRIO Stream Discovery",
             "x": 960.0,
             "y": 720.0,
             "width": 480.0,
