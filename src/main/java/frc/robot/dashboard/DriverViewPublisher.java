@@ -13,8 +13,7 @@ import frc.robot.subsystems.vision.VisionConstants;
 
 public final class DriverViewPublisher {
   public static final String RIO_USB_NAME = "roboRIO USB Driver View";
-  public static final String RIO_USB_ELASTIC_NAME = "RioUSB-DriverView-Elastic";
-  public static final String RIO_USB_ELASTIC_TOPIC = "/CameraPublisher/" + RIO_USB_ELASTIC_NAME;
+  public static final String RIO_USB_ELASTIC_TOPIC = "/CameraPublisher/" + RIO_USB_NAME;
   public static final String CV1_ELASTIC_NAME = "PhotonVision-CV1-DriverView-Elastic";
   public static final String CV1_ELASTIC_TOPIC = "/CameraPublisher/" + CV1_ELASTIC_NAME;
   public static final String CV1_STREAM_URL = VisionConstants.CV1_FRONT_STREAM_URL;
@@ -23,12 +22,11 @@ public final class DriverViewPublisher {
   public static final int RIO_USB_WIDTH = 320;
   public static final int RIO_USB_HEIGHT = 240;
   public static final int RIO_USB_FPS = 30;
-  public static final String RIO_USB_STREAM_URL =
-      "http://10.99.99.2:" + RIO_USB_STREAM_PORT + "/stream.mjpg";
+  public static final String RIO_USB_STREAM_DISCOVERY =
+      "Driver Station auto-discovery: " + RIO_USB_ELASTIC_TOPIC;
 
   private static UsbCamera rioUsbCamera;
   private static MjpegServer rioUsbServer;
-  private static StringArrayPublisher rioUsbElasticStreams;
   private static StringArrayPublisher cv1ElasticStreams;
   private static boolean initialized;
   private static boolean startupOk;
@@ -43,7 +41,6 @@ public final class DriverViewPublisher {
 
     publishStaticDashboardValues();
     publishUsbCameraInventory();
-    rioUsbElasticStreams = publishMjpegStream(RIO_USB_ELASTIC_NAME, RIO_USB_STREAM_URL);
     cv1ElasticStreams = publishMjpegStream(CV1_ELASTIC_NAME, CV1_STREAM_URL);
 
     try {
@@ -57,7 +54,7 @@ public final class DriverViewPublisher {
       }
 
       CameraServer.addCamera(rioUsbCamera);
-      rioUsbServer = CameraServer.addServer(RIO_USB_ELASTIC_NAME, RIO_USB_STREAM_PORT);
+      rioUsbServer = CameraServer.addServer("serve_" + RIO_USB_NAME, RIO_USB_STREAM_PORT);
       rioUsbServer.setSource(rioUsbCamera);
       rioUsbServer.setFPS(RIO_USB_FPS);
       rioUsbServer.setResolution(RIO_USB_WIDTH, RIO_USB_HEIGHT);
@@ -90,7 +87,7 @@ public final class DriverViewPublisher {
 
   private static void publishStaticDashboardValues() {
     SmartDashboard.putString("DriverView/RioUsb/Name", RIO_USB_NAME);
-    SmartDashboard.putString("DriverView/RioUsb/StreamUrl", RIO_USB_STREAM_URL);
+    SmartDashboard.putString("DriverView/RioUsb/StreamUrl", RIO_USB_STREAM_DISCOVERY);
     SmartDashboard.putString("DriverView/RioUsb/ElasticTopic", RIO_USB_ELASTIC_TOPIC);
     SmartDashboard.putString("DriverView/CV1/StreamUrl", CV1_STREAM_URL);
     SmartDashboard.putString("DriverView/CV1/ElasticTopic", CV1_ELASTIC_TOPIC);

@@ -1,17 +1,23 @@
 package frc.robot.dashboard;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
 class DriverViewPublisherTest {
   @Test
-  void rioUsbDriverViewUsesFixedRioStreamPort() {
+  void rioUsbDriverViewUsesDriverStationNetworkDiscovery() {
     assertEquals(1189, DriverViewPublisher.RIO_USB_STREAM_PORT);
     assertEquals(320, DriverViewPublisher.RIO_USB_WIDTH);
     assertEquals(240, DriverViewPublisher.RIO_USB_HEIGHT);
-    assertEquals("http://10.99.99.2:1189/stream.mjpg", DriverViewPublisher.RIO_USB_STREAM_URL);
-    assertEquals("/CameraPublisher/RioUSB-DriverView-Elastic", DriverViewPublisher.RIO_USB_ELASTIC_TOPIC);
+    assertEquals(
+        "/CameraPublisher/roboRIO USB Driver View",
+        DriverViewPublisher.RIO_USB_ELASTIC_TOPIC);
+    assertEquals(
+        "Driver Station auto-discovery: /CameraPublisher/roboRIO USB Driver View",
+        DriverViewPublisher.RIO_USB_STREAM_DISCOVERY);
+    assertFalse(DriverViewPublisher.RIO_USB_STREAM_DISCOVERY.contains("10.99.99"));
   }
 
   @Test

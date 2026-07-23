@@ -27,7 +27,8 @@ public final class DashboardTelemetry {
     SmartDashboard.putData("Elastic/Field", field);
     SmartDashboard.putNumber("Elastic/Robot/Team", TEAM_NUMBER);
     SmartDashboard.putString("Elastic/Links/PidTuner", PID_TUNER_URL);
-    SmartDashboard.putString("Elastic/Links/RioUsbDriverView", DriverViewPublisher.RIO_USB_STREAM_URL);
+    SmartDashboard.putString(
+        "Elastic/Links/RioUsbDriverView", DriverViewPublisher.RIO_USB_STREAM_DISCOVERY);
     SmartDashboard.putString("Elastic/Links/CV1DriverView", DriverViewPublisher.CV1_STREAM_URL);
     SmartDashboard.putString("Elastic/Links/CV1PhotonVision", VisionConstants.CV1_WEB_URL);
     SmartDashboard.putString("Elastic/Links/CV2PhotonVision", VisionConstants.CV2_WEB_URL);
@@ -243,7 +244,7 @@ public final class DashboardTelemetry {
     if (!DriverViewPublisher.isRioUsbDriverViewReady()) {
       warnings.add("roboRIO USB driver view is not connected");
     }
-    infos.add("roboRIO USB Driver View: " + DriverViewPublisher.RIO_USB_STREAM_URL);
+    infos.add("roboRIO USB Driver View: " + DriverViewPublisher.RIO_USB_STREAM_DISCOVERY);
     infos.add("CV1 PhotonVision: " + VisionConstants.CV1_WEB_URL);
     infos.add("CV2 PhotonVision: " + VisionConstants.CV2_WEB_URL);
     infos.add("PID tuner: " + PID_TUNER_URL);

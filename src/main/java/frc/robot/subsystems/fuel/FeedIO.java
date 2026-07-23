@@ -1,7 +1,7 @@
 package frc.robot.subsystems.fuel;
 
 /** Hardware boundary for the lower Fuel feed motor. */
-public interface FeedIO {
+public interface FeedIO extends PhoenixProIO {
   default void runForward() {}
 
   /** Runs Feeder-H forward at its configured output and Feeder-V at the requested ramp output. */

@@ -51,6 +51,8 @@ import java.util.Map;
  */
 public final class TunerConstants {
   private static final Current DRIVE_SUPPLY_CURRENT_LIMIT = Amps.of(70.0);
+  private static final Current DRIVE_SUPPLY_CURRENT_LOWER_LIMIT = Amps.of(40.0);
+  private static final double DRIVE_SUPPLY_CURRENT_LOWER_TIME_SECONDS = 1.0;
   private static final Current STEER_STATOR_CURRENT_LIMIT = Amps.of(60.0);
 
   public static final Slot0Configs LF_TURN_GAINS = steerGains(45.0, 0.1, 0.00, 0.10, 0.00, 0.0);
@@ -75,6 +77,7 @@ public final class TunerConstants {
   private static final SteerMotorArrangement STEER_MOTOR_TYPE =
       SteerMotorArrangement.TalonFX_Integrated;
 
+  // Phoenix Pro uses the fused rotor/CANcoder estimate; unlicensed devices fall back safely.
   private static final SteerFeedbackType STEER_FEEDBACK_TYPE = SteerFeedbackType.FusedCANcoder;
 
   private static final Current SLIP_CURRENT = Amps.of(120.0);
@@ -84,6 +87,8 @@ public final class TunerConstants {
           .withCurrentLimits(
               new CurrentLimitsConfigs()
                   .withSupplyCurrentLimit(DRIVE_SUPPLY_CURRENT_LIMIT)
+                  .withSupplyCurrentLowerLimit(DRIVE_SUPPLY_CURRENT_LOWER_LIMIT)
+                  .withSupplyCurrentLowerTime(DRIVE_SUPPLY_CURRENT_LOWER_TIME_SECONDS)
                   .withSupplyCurrentLimitEnable(true));
 
   private static final TalonFXConfiguration STEER_INITIAL_CONFIGS =

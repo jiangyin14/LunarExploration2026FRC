@@ -28,13 +28,11 @@ public class Robot extends TimedRobot {
   public void autonomousInit() {
     cancelTestCommand();
     robotContainer.stopFuelMechanisms();
-    boolean startPoseReady = robotContainer.prepareAutonomousStartPose();
-    autonomousCommand = startPoseReady ? robotContainer.getAutonomousCommand() : null;
+    autonomousCommand = robotContainer.getAutonomousCommand();
     if (autonomousCommand != null) {
       CommandScheduler.getInstance().schedule(autonomousCommand);
-    } else if (!startPoseReady) {
-      DriverStation.reportError(
-          "Autonomous blocked because no safe starting pose was available", false);
+    } else {
+      DriverStation.reportError("Configured autonomous command is unavailable", false);
     }
   }
 

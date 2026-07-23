@@ -9,24 +9,30 @@ public final class FuelMechanismConstants {
   public static final double SHOOTER_SUPPLY_CURRENT_LIMIT_AMPS = 20.0;
   public static final double SHOOTER_STATOR_CURRENT_LIMIT_AMPS = 40.0;
 
-  public static final double INTAKE_FORWARD_DUTY_CYCLE = 0.70;
+  /** Keep false while the burned Falcon 500 intake roller is absent from CAN ID 10. */
+  public static final boolean INTAKE_ROLLER_CAN_ENABLED = false;
+  public static final double INTAKE_FORWARD_DUTY_CYCLE = 1.00;
   public static final double INTAKE_REVERSE_DUTY_CYCLE = -1.00;
   public static final double INTAKE_RAMP_TIME_SECONDS = 0.80;
   public static final double INTAKE_OUTPUT_SIGN = -1.0;
-  public static final double INTAKE_SUPPLY_CURRENT_LIMIT_AMPS = 20.0;
-  public static final double INTAKE_STATOR_CURRENT_LIMIT_AMPS = 40.0;
+  public static final boolean INTAKE_ENABLE_FOC = true;
+  public static final double INTAKE_SUPPLY_CURRENT_LIMIT_AMPS = 45.0;
+  public static final double INTAKE_SUPPLY_CURRENT_LOWER_LIMIT_AMPS = 30.0;
+  public static final double INTAKE_SUPPLY_CURRENT_LOWER_TIME_SECONDS = 0.50;
+  public static final double INTAKE_STATOR_CURRENT_LIMIT_AMPS = 60.0;
 
   public static final double INTAKE_F_DEPLOY_DUTY_CYCLE = 0.05;
   public static final double INTAKE_F_RETRACT_DUTY_CYCLE = -0.05;
   public static final double INTAKE_F_OUTPUT_SIGN = 1.0;
+  public static final boolean INTAKE_F_ENABLE_FOC = true;
   public static final double INTAKE_F_SUPPLY_CURRENT_LIMIT_AMPS = 20.0;
   public static final double INTAKE_F_STATOR_CURRENT_LIMIT_AMPS = 40.0;
 
-  public static final double FEEDER_FORWARD_DUTY_CYCLE = 0.75;
+  public static final double FEEDER_FORWARD_DUTY_CYCLE = 1.00;
   public static final double FEEDER_REVERSE_DUTY_CYCLE = -1.00;
   public static final double FEEDER_V_RAMP_START_DUTY_CYCLE = 0.10;
   public static final double FEEDER_V_RAMP_MIDDLE_DUTY_CYCLE = 0.40;
-  public static final double FEEDER_V_RAMP_FINAL_DUTY_CYCLE = 0.70;
+  public static final double FEEDER_V_RAMP_FINAL_DUTY_CYCLE = 1.00;
   public static final double FEEDER_V_RAMP_STAGE_SECONDS = 0.30;
   public static final double FEEDER_H_JAM_CLEAR_DUTY_CYCLE = 0.30;
   public static final double FEEDER_H_JAM_CLEAR_PERIOD_SECONDS = 1.0;
@@ -34,8 +40,11 @@ public final class FuelMechanismConstants {
   public static final double FEEDER_V_PULSE_SECONDS = 0.35;
   public static final double FEEDER_H_OUTPUT_SIGN = 1.0;
   public static final double FEEDER_V_OUTPUT_SIGN = -1.0;
-  public static final double FEEDER_SUPPLY_CURRENT_LIMIT_AMPS = 20.0;
-  public static final double FEEDER_STATOR_CURRENT_LIMIT_AMPS = 40.0;
+  public static final boolean FEEDER_ENABLE_FOC = true;
+  public static final double FEEDER_SUPPLY_CURRENT_LIMIT_AMPS = 45.0;
+  public static final double FEEDER_SUPPLY_CURRENT_LOWER_LIMIT_AMPS = 30.0;
+  public static final double FEEDER_SUPPLY_CURRENT_LOWER_TIME_SECONDS = 0.50;
+  public static final double FEEDER_STATOR_CURRENT_LIMIT_AMPS = 60.0;
 
   public static final int SHOOTER_ANGLE_LEFT_PWM_PORT = 8;
   public static final int SHOOTER_ANGLE_RIGHT_PWM_PORT = 9;

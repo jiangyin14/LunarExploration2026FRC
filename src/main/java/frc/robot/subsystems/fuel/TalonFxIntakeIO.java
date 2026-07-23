@@ -1,7 +1,9 @@
 package frc.robot.subsystems.fuel;
 
 import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.DutyCycleOut;
 import com.ctre.phoenix6.hardware.TalonFX;
@@ -17,7 +19,11 @@ public final class TalonFxIntakeIO implements IntakeIO {
       new CANBus(CanIdConstants.MECHANISM_CAN_BUS);
 
   private final TalonFX motor = new TalonFX(CanIdConstants.INTAKE, MECHANISM_CAN_BUS);
-  private final DutyCycleOut dutyCycleRequest = new DutyCycleOut(0.0).withEnableFOC(false);
+  private final DutyCycleOut dutyCycleRequest =
+      new DutyCycleOut(0.0).withEnableFOC(FuelMechanismConstants.INTAKE_ENABLE_FOC);
+  private final StatusSignal<Boolean> proLicensedSignal = motor.getIsProLicensed(false);
+  private final StatusSignal<Boolean> unlicensedFeatureFaultSignal =
+      motor.getFault_UnlicensedFeatureInUse(false);
   private final SlewRateLimiter outputLimiter =
       new SlewRateLimiter(
           FuelMechanismConstants.INTAKE_FORWARD_DUTY_CYCLE
@@ -31,12 +37,18 @@ public final class TalonFxIntakeIO implements IntakeIO {
     config.CurrentLimits.SupplyCurrentLimit =
         FuelMechanismConstants.INTAKE_SUPPLY_CURRENT_LIMIT_AMPS;
     config.CurrentLimits.SupplyCurrentLimitEnable = true;
+    config.CurrentLimits.SupplyCurrentLowerLimit =
+        FuelMechanismConstants.INTAKE_SUPPLY_CURRENT_LOWER_LIMIT_AMPS;
+    config.CurrentLimits.SupplyCurrentLowerTime =
+        FuelMechanismConstants.INTAKE_SUPPLY_CURRENT_LOWER_TIME_SECONDS;
     config.CurrentLimits.StatorCurrentLimit =
         FuelMechanismConstants.INTAKE_STATOR_CURRENT_LIMIT_AMPS;
     config.CurrentLimits.StatorCurrentLimitEnable = true;
 
     applyConfiguration(config);
     motor.optimizeBusUtilization();
+    BaseStatusSignal.setUpdateFrequencyForAll(
+        1.0, proLicensedSignal, unlicensedFeatureFaultSignal);
     stop();
   }
 
@@ -70,6 +82,11 @@ public final class TalonFxIntakeIO implements IntakeIO {
   }
 
   @Override
+  public boolean isConnected() {
+    return motor.isConnected(0.25);
+  }
+
+  @Override
   public double getAppliedDutyCycle() {
     return appliedDutyCycle;
   }
@@ -82,6 +99,26 @@ public final class TalonFxIntakeIO implements IntakeIO {
   @Override
   public String getMotorModel() {
     return "Falcon 500";
+  }
+
+  @Override
+  public int getProDeviceCount() {
+    return 1;
+  }
+
+  @Override
+  public int getProLicensedDeviceCount() {
+    return Boolean.TRUE.equals(proLicensedSignal.getValue()) ? 1 : 0;
+  }
+
+  @Override
+  public boolean isFocRequested() {
+    return FuelMechanismConstants.INTAKE_ENABLE_FOC;
+  }
+
+  @Override
+  public boolean hasUnlicensedFeatureFault() {
+    return Boolean.TRUE.equals(unlicensedFeatureFaultSignal.getValue());
   }
 
   private void setTargetOutput(double requestedDutyCycle) {

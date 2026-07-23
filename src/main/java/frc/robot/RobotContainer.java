@@ -9,6 +9,7 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.autonomous.PathPlannerAutos;
+import frc.robot.constants.FuelMechanismConstants;
 import frc.robot.constants.OperatorConstants;
 import frc.robot.dashboard.DashboardTelemetry;
 import frc.robot.dashboard.DriverViewPublisher;
@@ -16,6 +17,7 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.localization.StartPoseCalibration;
 import frc.robot.subsystems.drive.CommandSwerveDrivetrain;
 import frc.robot.subsystems.fuel.FuelIntakeSubsystem;
+import frc.robot.subsystems.fuel.IntakeIO;
 import frc.robot.subsystems.fuel.IntakeDeploySubsystem;
 import frc.robot.subsystems.fuel.PwmShooterAngleIO;
 import frc.robot.subsystems.fuel.ShooterAngleSubsystem;
@@ -49,7 +51,7 @@ public class RobotContainer {
 
   private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
   private final FuelIntakeSubsystem fuelIntake =
-      new FuelIntakeSubsystem(new TalonFxIntakeIO(), this::isDriverGlobalEnableHeld);
+      new FuelIntakeSubsystem(createIntakeRollerIO(), this::isDriverGlobalEnableHeld);
   private final IntakeDeploySubsystem intakeDeploy =
       new IntakeDeploySubsystem(new TalonFxIntakeDeployIO(), this::isDriverGlobalEnableHeld);
   private final ShooterFeedSubsystem shooterFeed =
@@ -265,11 +267,9 @@ public class RobotContainer {
 
   public Command getAutonomousCommand() {
     PathPlannerAutos.AutoSelection selected = autoChooser.getSelected();
-    return selected != null ? selected.command() : Commands.none();
-  }
-
-  public boolean prepareAutonomousStartPose() {
-    return startPoseCalibration.prepareForAutonomous();
+    SmartDashboard.putString(
+        "Auto/ActiveProgram", selected == null ? "Do Nothing" : selected.name());
+    return selected == null ? Commands.none() : selected.command();
   }
 
   public Command getTestModeCommand() {
@@ -364,6 +364,13 @@ public class RobotContainer {
 
   private Optional<VisionSeedEstimate> getVisionSeedEstimate() {
     return vision == null ? Optional.empty() : vision.getStableSeedEstimate();
+  }
+
+  private static IntakeIO createIntakeRollerIO() {
+    if (FuelMechanismConstants.INTAKE_ROLLER_CAN_ENABLED) {
+      return new TalonFxIntakeIO();
+    }
+    return new IntakeIO.Disconnected("DISABLED - burned motor removed from CAN");
   }
 
   private Optional<StartPoseCalibration.AutoStartPose> getSelectedAutoStartPose() {

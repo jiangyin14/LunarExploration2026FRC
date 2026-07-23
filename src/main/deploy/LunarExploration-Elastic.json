@@ -28,14 +28,14 @@
             }
           },
           {
-            "title": "PhotonVision CV1 Driver View",
+            "title": "roboRIO USB Driver View (320x240)",
             "x": 640.0,
             "y": 0.0,
             "width": 480.0,
             "height": 720.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/PhotonVision-CV1-DriverView-Elastic",
+              "topic": "/CameraPublisher/roboRIO USB Driver View",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -195,7 +195,7 @@
             }
           },
           {
-            "title": "Auto Chooser",
+            "title": "Autonomous Strategy",
             "x": 1120.0,
             "y": 480.0,
             "width": 400.0,
@@ -234,7 +234,7 @@
             }
           },
           {
-            "title": "Rio USB Stream URL",
+            "title": "roboRIO Stream Discovery",
             "x": 1520.0,
             "y": 640.0,
             "width": 400.0,
@@ -423,7 +423,7 @@
             }
           },
           {
-            "title": "Auto Chooser",
+            "title": "Autonomous Strategy",
             "x": 1440.0,
             "y": 0.0,
             "width": 480.0,
@@ -563,35 +563,9 @@
             }
           },
           {
-            "title": "USB 0",
-            "x": 1120.0,
-            "y": 320.0,
-            "width": 400.0,
-            "height": 160.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/SmartDashboard/Elastic/USB/0",
-              "period": 0.2,
-              "show_submit_button": false
-            }
-          },
-          {
-            "title": "USB 1",
-            "x": 1520.0,
-            "y": 320.0,
-            "width": 400.0,
-            "height": 160.0,
-            "type": "Text Display",
-            "properties": {
-              "topic": "/SmartDashboard/Elastic/USB/1",
-              "period": 0.2,
-              "show_submit_button": false
-            }
-          },
-          {
             "title": "USB 2 Driver Controller",
             "x": 1120.0,
-            "y": 480.0,
+            "y": 320.0,
             "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
@@ -604,7 +578,7 @@
           {
             "title": "USB 3 Operator Controller",
             "x": 1520.0,
-            "y": 480.0,
+            "y": 320.0,
             "width": 400.0,
             "height": 160.0,
             "type": "Text Display",
@@ -636,14 +610,14 @@
             }
           },
           {
-            "title": "PhotonVision CV1 Driver View",
+            "title": "roboRIO USB Driver View (320x240)",
             "x": 0.0,
             "y": 320.0,
             "width": 480.0,
             "height": 560.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/PhotonVision-CV1-DriverView-Elastic",
+              "topic": "/CameraPublisher/roboRIO USB Driver View",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -652,14 +626,14 @@
             }
           },
           {
-            "title": "CV1 Stream URL",
+            "title": "roboRIO Stream Discovery",
             "x": 1120.0,
-            "y": 640.0,
+            "y": 480.0,
             "width": 800.0,
             "height": 160.0,
             "type": "Text Display",
             "properties": {
-              "topic": "/SmartDashboard/Elastic/Links/CV1DriverView",
+              "topic": "/SmartDashboard/Elastic/Links/RioUsbDriverView",
               "period": 0.2,
               "show_submit_button": false
             }
@@ -796,7 +770,7 @@
             }
           },
           {
-            "title": "Auto Chooser",
+            "title": "Autonomous Strategy",
             "x": 1120.0,
             "y": 160.0,
             "width": 800.0,
@@ -1226,7 +1200,7 @@
             "height": 720.0,
             "type": "Camera Stream",
             "properties": {
-              "topic": "/CameraPublisher/RioUSB-DriverView-Elastic",
+              "topic": "/CameraPublisher/roboRIO USB Driver View",
               "period": 0.06,
               "fps": 30,
               "compression": 30,
@@ -1442,7 +1416,7 @@
             }
           },
           {
-            "title": "Rio USB Stream URL",
+            "title": "roboRIO Stream Discovery",
             "x": 960.0,
             "y": 720.0,
             "width": 480.0,
@@ -1678,6 +1652,202 @@
               "period": 0.1,
               "show_type": false,
               "maximize_button_space": true
+            }
+          },
+          {
+            "title": "Drive Pro Licensed",
+            "x": 0.0,
+            "y": 1360.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/Pro/AllDevicesLicensed",
+              "period": 1.0,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "Drive Pro Count",
+            "x": 320.0,
+            "y": 1360.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/Pro/LicensedDeviceCount",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Drive Device Count",
+            "x": 560.0,
+            "y": 1360.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/Pro/DeviceCount",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "FusedCANcoder Requested",
+            "x": 800.0,
+            "y": 1360.0,
+            "width": 320.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/Pro/FusedCANcoderRequested",
+              "period": 1.0,
+              "true_color": 4278255360,
+              "false_color": 4294901760,
+              "true_icon": "Checkmark",
+              "false_icon": "X"
+            }
+          },
+          {
+            "title": "FusedCANcoder Fallback Fault",
+            "x": 1120.0,
+            "y": 1360.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/Pro/FusedCANcoderFallbackFault",
+              "period": 1.0,
+              "true_color": 4294901760,
+              "false_color": 4278255360,
+              "true_icon": "X",
+              "false_icon": "Checkmark"
+            }
+          },
+          {
+            "title": "Drive Unlicensed Feature Fault",
+            "x": 1520.0,
+            "y": 1360.0,
+            "width": 400.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Drive/Pro/UnlicensedFeatureFault",
+              "period": 1.0,
+              "true_color": 4294901760,
+              "false_color": 4278255360,
+              "true_icon": "X",
+              "false_icon": "Checkmark"
+            }
+          },
+          {
+            "title": "Intake FOC",
+            "x": 0.0,
+            "y": 1520.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/Intake/FOCRequested",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Intake Pro Count",
+            "x": 240.0,
+            "y": 1520.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/Intake/ProLicensedDeviceCount",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Intake License Fault",
+            "x": 480.0,
+            "y": 1520.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/Intake/UnlicensedFeatureFault",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Feeder FOC",
+            "x": 720.0,
+            "y": 1520.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/Feed/FOCRequested",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Feeder Pro Count",
+            "x": 960.0,
+            "y": 1520.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/Feed/ProLicensedDeviceCount",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Feeder License Fault",
+            "x": 1200.0,
+            "y": 1520.0,
+            "width": 240.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/Feed/UnlicensedFeatureFault",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Intake-F FOC",
+            "x": 1440.0,
+            "y": 1520.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/IntakeF/FOCRequested",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Intake-F Pro",
+            "x": 1600.0,
+            "y": 1520.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Large Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/IntakeF/ProLicensedDeviceCount",
+              "period": 1.0
+            }
+          },
+          {
+            "title": "Intake-F Fault",
+            "x": 1760.0,
+            "y": 1520.0,
+            "width": 160.0,
+            "height": 160.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/Fuel/IntakeF/UnlicensedFeatureFault",
+              "period": 1.0
             }
           }
         ]

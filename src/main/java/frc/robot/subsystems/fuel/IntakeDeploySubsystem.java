@@ -56,6 +56,12 @@ public class IntakeDeploySubsystem extends SubsystemBase {
     SmartDashboard.putBoolean("Fuel/IntakeF/HardwareBound", io.isHardwareBound());
     SmartDashboard.putString("Fuel/IntakeF/MotorModel", io.getMotorModel());
     SmartDashboard.putNumber("Fuel/IntakeF/AppliedDutyCycle", io.getAppliedDutyCycle());
+    SmartDashboard.putBoolean("Fuel/IntakeF/FOCRequested", io.isFocRequested());
+    SmartDashboard.putNumber("Fuel/IntakeF/ProDeviceCount", io.getProDeviceCount());
+    SmartDashboard.putNumber(
+        "Fuel/IntakeF/ProLicensedDeviceCount", io.getProLicensedDeviceCount());
+    SmartDashboard.putBoolean(
+        "Fuel/IntakeF/UnlicensedFeatureFault", io.hasUnlicensedFeatureFault());
   }
 
   private void setMotion(Motion newMotion) {

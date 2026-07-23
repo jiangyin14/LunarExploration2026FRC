@@ -7,13 +7,13 @@
         {
           "type": "path",
           "data": {
-            "pathName": "\u53f3\u5f00"
+          "pathName": "RightGo"
           }
         }
       ]
     }
   },
-  "resetOdom": false,
+  "resetOdom": true,
   "folder": null,
   "choreoAuto": false
 }

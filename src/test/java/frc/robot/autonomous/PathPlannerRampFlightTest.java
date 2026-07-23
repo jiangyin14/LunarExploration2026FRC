@@ -5,15 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.pathplanner.lib.auto.NamedCommands;
-import com.pathplanner.lib.config.RobotConfig;
 import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.util.DriveFeedforwards;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj2.command.Commands;
+import frc.robot.generated.TunerConstants;
 import java.nio.file.Files;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
@@ -21,29 +20,55 @@ import org.junit.jupiter.api.Test;
 
 class PathPlannerRampFlightTest {
   private static final double FIELD_WIDTH_METERS = 8.07;
-  private static final double BUMP_NEAR_EDGE_X_METERS = 4.03;
-  private static final double BUMP_FAR_EDGE_X_METERS = 5.158;
-  private static final double MODULE_X_OR_Y_OFFSET_METERS = 0.273;
-  private static final double ROTATED_MODULE_X_OFFSET_METERS =
-      Math.sqrt(2.0) * MODULE_X_OR_Y_OFFSET_METERS;
-  private static final double FIRST_MODULE_CONTACT_CENTER_X_METERS =
-      BUMP_NEAR_EDGE_X_METERS - ROTATED_MODULE_X_OFFSET_METERS;
-  private static final double LAST_MODULE_CLEAR_CENTER_X_METERS =
-      BUMP_FAR_EDGE_X_METERS + ROTATED_MODULE_X_OFFSET_METERS;
-  private static final double RAMP_VELOCITY_METERS_PER_SECOND = 2.5;
 
   @Test
-  void mirroredRampFlightHoldsHeadingAndNeverSlowsDown() throws Exception {
-    NamedCommands.registerCommand("Start Clockwise Auto Spin", Commands.none());
-    PathPlannerPath.clearCache();
-    PathPlannerPath left = PathPlannerPath.fromPathFile("\u5de6\u5f00");
-    PathPlannerPath right = PathPlannerPath.fromPathFile("\u53f3\u5f00");
-    RobotConfig config = RobotConfig.fromGUISettings();
+  void routeAutosShuttleBetweenWaypoint7AndEndpointAtSixtyPercentSpin() throws Exception {
+    for (PathPlannerPath path : loadRoutePaths()) {
+      var sourceWaypoints = path.getWaypoints();
+      var waypoint7 = sourceWaypoints.get(7).anchor();
+      var endpoint = sourceWaypoints.get(sourceWaypoints.size() - 1).anchor();
+      var shuttlePaths = PathPlannerAutos.createShuttlePaths(path);
 
-    verifyMirror(left, right);
-    double leftTime = verifyFlightProfile(left, config, -45.0);
-    double rightTime = verifyFlightProfile(right, config, 45.0);
-    assertEquals(leftTime, rightTime, 1e-6);
+      assertEquals(2, shuttlePaths.size());
+      assertShuttleLeg(shuttlePaths.get(0), endpoint, waypoint7);
+      assertShuttleLeg(shuttlePaths.get(1), waypoint7, endpoint);
+      assertEquals(path.getGlobalConstraints(), shuttlePaths.get(0).getGlobalConstraints());
+      assertEquals(path.getGlobalConstraints(), shuttlePaths.get(1).getGlobalConstraints());
+    }
+    assertEquals(
+        TunerConstants.kMaxAngularRateRadiansPerSecond * 0.60,
+        PathPlannerAutos.autoSpinRateRadiansPerSecond(),
+        1e-9);
+  }
+
+  @Test
+  void rightPathIsAnExactFieldWidthMirrorOfLeftPath() throws Exception {
+    var paths = loadRoutePaths();
+    PathPlannerPath left = paths[0];
+    PathPlannerPath right = paths[1];
+
+    assertEquals(left.getWaypoints().size(), right.getWaypoints().size());
+    for (int i = 0; i < left.getWaypoints().size(); i++) {
+      assertMirrored(left.getWaypoints().get(i).anchor(), right.getWaypoints().get(i).anchor());
+      assertMirrored(
+          left.getWaypoints().get(i).prevControl(), right.getWaypoints().get(i).prevControl());
+      assertMirrored(
+          left.getWaypoints().get(i).nextControl(), right.getWaypoints().get(i).nextControl());
+    }
+
+    assertEquals(left.getRotationTargets().size(), right.getRotationTargets().size());
+    for (int i = 0; i < left.getRotationTargets().size(); i++) {
+      var leftTarget = left.getRotationTargets().get(i);
+      var rightTarget = right.getRotationTargets().get(i);
+      assertEquals(leftTarget.position(), rightTarget.position(), 1e-9);
+      assertEquals(-leftTarget.rotation().getDegrees(), rightTarget.rotation().getDegrees(), 1e-9);
+    }
+    assertEquals(left.getConstraintZones(), right.getConstraintZones());
+    assertEquals(left.getGlobalConstraints(), right.getGlobalConstraints());
+    assertEquals(
+        -left.getGoalEndState().rotation().getDegrees(),
+        right.getGoalEndState().rotation().getDegrees(),
+        1e-9);
   }
 
   @Test
@@ -66,79 +91,44 @@ class PathPlannerRampFlightTest {
   }
 
   @Test
-  void autosDoNotOverwriteElasticStartPoseCalibration() throws Exception {
-    for (String autoName : new String[] {"\u5de6\u5f00", "\u53f3\u5f00"}) {
+  void pathAutosOwnTheirStartPoseWithoutFmsOrVisionCalibration() throws Exception {
+    for (String autoName : new String[] {"LeftGo", "RightGo"}) {
       String json =
           Files.readString(
               Filesystem.getDeployDirectory()
                   .toPath()
                   .resolve("pathplanner/autos/" + autoName + ".auto"));
       JSONObject auto = (JSONObject) new JSONParser().parse(json);
-      assertEquals(Boolean.FALSE, auto.get("resetOdom"));
+      assertEquals(Boolean.TRUE, auto.get("resetOdom"));
     }
   }
 
-  private static double verifyFlightProfile(
-      PathPlannerPath path, RobotConfig config, double expectedHeadingDegrees) {
-    var trajectory = path.getIdealTrajectory(config).orElseThrow();
-    double previousVelocity = Double.NaN;
-    int checkedStates = 0;
-    int lastContactStateIndex = -1;
-
-    for (int i = 0; i < path.numPoints(); i++) {
-      var state = trajectory.getState(i);
-      double centerX = state.pose.getX();
-      if (centerX < FIRST_MODULE_CONTACT_CENTER_X_METERS
-          || centerX > LAST_MODULE_CLEAR_CENTER_X_METERS) {
-        continue;
-      }
-
-      if (checkedStates == 0) {
-        assertTrue(i > 0);
-        var stateBeforeContact = trajectory.getState(i - 1);
-        assertEquals(
-            expectedHeadingDegrees, stateBeforeContact.pose.getRotation().getDegrees(), 1e-6);
-        assertEquals(
-            RAMP_VELOCITY_METERS_PER_SECOND, stateBeforeContact.linearVelocity, 1e-6);
-      }
-
-      assertEquals(expectedHeadingDegrees, state.pose.getRotation().getDegrees(), 1e-6);
-      assertEquals(RAMP_VELOCITY_METERS_PER_SECOND, state.linearVelocity, 1e-6);
-      if (!Double.isNaN(previousVelocity)) {
-        assertTrue(
-            state.linearVelocity + 1e-9 >= previousVelocity,
-            "Ramp velocity dropped at center X "
-                + centerX
-                + ": "
-                + previousVelocity
-                + " -> "
-                + state.linearVelocity);
-      }
-      previousVelocity = state.linearVelocity;
-      checkedStates++;
-      lastContactStateIndex = i;
-    }
-
-    assertTrue(checkedStates >= 5);
-    assertTrue(lastContactStateIndex + 1 < path.numPoints());
-    var stateAfterClearance = trajectory.getState(lastContactStateIndex + 1);
-    assertEquals(expectedHeadingDegrees, stateAfterClearance.pose.getRotation().getDegrees(), 1e-6);
-    assertTrue(
-        stateAfterClearance.linearVelocity + 1e-9 >= RAMP_VELOCITY_METERS_PER_SECOND,
-        "PathPlanner began decelerating before the final module cleared the BUMP");
-    assertEquals(expectedHeadingDegrees, path.getGoalEndState().rotation().getDegrees(), 1e-9);
-    return trajectory.getTotalTimeSeconds();
+  @Test
+  void chooserUsesDriverFriendlyRouteNames() {
+    assertEquals("Left Go", PathPlannerAutos.autoDisplayName("LeftGo"));
+    assertEquals("Right Go", PathPlannerAutos.autoDisplayName("RightGo"));
+    assertEquals(true, PathPlannerAutos.isCompetitionAutoName("LeftGo"));
+    assertEquals(true, PathPlannerAutos.isCompetitionAutoName("RightGo"));
+    assertEquals(false, PathPlannerAutos.isCompetitionAutoName("\u5de6\u5f00"));
+    assertEquals(false, PathPlannerAutos.isCompetitionAutoName("\u53f3\u5f00"));
   }
 
-  private static void verifyMirror(PathPlannerPath left, PathPlannerPath right) {
-    assertEquals(left.getWaypoints().size(), right.getWaypoints().size());
-    for (int i = 0; i < left.getWaypoints().size(); i++) {
-      var leftWaypoint = left.getWaypoints().get(i);
-      var rightWaypoint = right.getWaypoints().get(i);
-      assertMirrored(leftWaypoint.anchor(), rightWaypoint.anchor());
-      assertMirrored(leftWaypoint.prevControl(), rightWaypoint.prevControl());
-      assertMirrored(leftWaypoint.nextControl(), rightWaypoint.nextControl());
-    }
+  private static void assertShuttleLeg(
+      PathPlannerPath path, Translation2d expectedStart, Translation2d expectedEnd) {
+    assertEquals(2, path.getWaypoints().size());
+    assertEquals(expectedStart, path.getWaypoints().get(0).anchor());
+    assertEquals(expectedEnd, path.getWaypoints().get(1).anchor());
+    assertEquals(0.0, path.getIdealStartingState().velocityMPS(), 1e-9);
+    assertEquals(0.0, path.getGoalEndState().velocityMPS(), 1e-9);
+  }
+
+  private static PathPlannerPath[] loadRoutePaths() throws Exception {
+    NamedCommands.registerCommand("Start Clockwise Auto Spin", Commands.none());
+    NamedCommands.registerCommand("Start Counterclockwise Auto Spin", Commands.none());
+    PathPlannerPath.clearCache();
+    return new PathPlannerPath[] {
+      PathPlannerPath.fromPathFile("LeftGo"), PathPlannerPath.fromPathFile("RightGo")
+    };
   }
 
   private static void assertMirrored(Translation2d left, Translation2d right) {
